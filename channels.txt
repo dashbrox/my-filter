@@ -111,6 +111,7 @@ gt#tnt-hd
 mx#tnt-hd
 gt#space
 gt#sony
+co#sony
 NationalGeographicLatinAmerica.us@Panregional
 gt#lifetime
 gt#fox-sy-fy
