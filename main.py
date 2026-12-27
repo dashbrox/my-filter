@@ -174,8 +174,22 @@ KNOWN_ACRONYMS = {
     "SWAT", "UFC", "USA", "UK", "FX", "AXN", "AMC",
     "TNT", "TCM", "MTV", "VH1", "DW", "DAZN",
     "EPG", "TMDB", "TVMAZE",
-    "AM", "PM"
+    "AM", "PM",
+    # Siglas frecuentes en títulos de películas/series
+    "ET", "U2", "MIB", "UFO", "JFK", "KGB", "DEA", "NSA",
+    "NBA", "NFL", "MLB", "NHL", "WWE", "ESPN", "ABC", "NBC",
+    "CBS", "FOX", "TLC", "BET", "CMT", "TBS", "DIY", "HGTV",
+    "WWII", "WW2", "ATM", "SUV", "T2", "X2", "VIP", "GQ",
+    "IQ", "AC", "DC", "LEGO", "NY",
+    # Numerales romanos de secuelas (Blade II, Rocky V, El Padrino III...):
+    # como tokens TODO-MAYÚSCULAS deben conservarse, no recapitalizarse a 'Ii'/'Iv'
+    "II", "III", "IV", "VI", "VII", "VIII", "IX",
+    "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX",
+    "V", "X",
 }
+
+# Versión en minúsculas para consulta rápida (preserva siglas en smart_title_case)
+KNOWN_ACRONYMS_LOWER = {a.lower() for a in KNOWN_ACRONYMS}
 
 CHANNEL_TIME_OFFSETS = {
     "Lifetime.ar": +11,
@@ -413,17 +427,22 @@ def smart_title_case(text, use_spanish=False, force_all=False, clean_spacing=Tru
                 continue
 
             low = token.lower()
-            # Si ya tiene mayúsculas internas (no solo la primera) y no es force_all, se respeta
-            if not force_all and token != low and token != token.capitalize():
+            # Si ya tiene mayúsculas internas (no solo la primera) y no es force_all, se respeta.
+            # Las palabras TODO-MAYÚSCULAS ya NO se respetan aquí: se evalúan como acrónimo abajo
+            if not force_all and token != low and token != token.capitalize() and not token.isupper():
                 result.append(token)
                 capitalize_next = False
                 continue
-            # Palabras completamente en mayúsculas (posibles acrónimos) se mantienen
-            if token.isupper() and low not in minor_words:
-                result.append(token)
+            # Acrónimos conocidos y numerales romanos en mayúsculas se mantienen
+            # (HBO, ET, MIB, U2, Blade II, Rocky V...). len>=1: 'V' y 'X' también
+            if token.isupper() and low in KNOWN_ACRONYMS_LOWER:
+                result.append(low.upper())
                 capitalize_next = False
                 continue
-            # Aplicar mayúscula según la posición y si no es palabra menor
+            # Palabras comunes escritas TODO en mayúsculas se recapitalizan:
+            # "COMO ENTRENAR A TU DRAGON" -> "Como Entrenar a Tu Dragon"
+            # (antes cualquier token isupper() se conservaba y títulos vandalizados
+            #  o gritones pasaban intactos a la guía)
             if capitalize_next or low not in minor_words:
                 result.append(low[0].upper() + low[1:] if len(low) > 1 else low.upper())
             else:
@@ -538,6 +557,19 @@ def text_similarity(a, b):
     nb = normalize_text(b)
     if not na or not nb:
         return 0.0
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 6 (restrictiva): si al normalizar a ASCII se destruyó más
+    # de la mitad de un título (p.ej. el concierto japonés
+    # '夜会VOL.20「リトル・トーキョー」' se vuelve 'vol 20'), la igualdad
+    # resultante es espuria y NO puede puntuar como match. Sin esto, un
+    # programa 'Vol 20' de un canal latinoamericano matcheó ese concierto
+    # japonés con title_ratio 1.0 por la colisión al normalizar.
+    # ------------------------------------------------------------------
+    for raw, norm in ((a, na), (b, nb)):
+        letters = sum(1 for ch in raw if ch.isalnum())
+        kept = sum(1 for ch in norm if ch.isalnum())
+        if letters and kept < letters * 0.5:
+            return 0.0
     if na == nb:
         return 1.0
     ratio = SequenceMatcher(None, na, nb).ratio()
@@ -548,6 +580,9 @@ def text_similarity(a, b):
 TITLE_CASE_OVERRIDES = {
     normalize_text("DTF St. Louis"): "DTF St. Louis",
     normalize_text("M3GAN 2.0"): "M3GAN 2.0",
+    # Títulos estilizados legítimos que smart_title_case recapitalizaría mal
+    # ('M3GAN' -> 'M3gan') porque TODO-MAYÚSCULAS ya no se conserva a ciegas:
+    normalize_text("M3GAN"): "M3GAN",
 }
 
 def strip_accents(text):
@@ -659,7 +694,15 @@ def extract_year_from_image(elem):
         url = img.text or ""
         m = re.search(r'[_-](\d{4})[_-]', url)
         if m:
-            return m.group(1)
+            try:
+                y = int(m.group(1))
+                # Sanity: los años de cartel válidos están en este rango.
+                # Antes se aceptaban basuras tipo "4334" que luego chocaban
+                # con el filtro por año y mataban candidatos correctos.
+                if 1900 <= y <= 2030:
+                    return str(y)
+            except Exception:
+                pass
     return None
 
 def normalize_season_ep_from_numbers(season, episode):
@@ -764,6 +807,9 @@ def detect_sequel_marker(text):
     patterns = [
         r"\b(?:parte|part)\s+(2|3|4|5|6|7|8|9|ii|iii|iv|v|vi|vii|viii|ix|x)\b",
         r"\b(2|3|4|5|6|7|8|9|ii|iii|iv|v|vi|vii|viii|ix|x)\b$",
+        # Marcador de secuela en medio del título: "Blade II Cazador de Vampiros",
+        # "Misión imposible 2 Protocolo Fantasma"... (se excluyen v y x sueltos)
+        r"\b(2|3|4|5|6|7|8|9|ii|iii|iv|vi|vii|viii|ix)\b",
     ]
     for pattern in patterns:
         m = re.search(pattern, norm, re.IGNORECASE)
@@ -786,17 +832,59 @@ def strip_se_from_title(text):
         out = re.sub(pat, "", out, flags=re.IGNORECASE).strip()
     return out
 
-def extract_english_title(elem):
-    invalid = {"comedia", "drama", "terror", "acción", "accion", "suspenso",
-               "romance", "aventura", "ciencia ficción", "serie", "película",
-               "pelicula", "documental"}
+def extract_english_title(elem, min_words=1):
+    """
+    Extrae el título en inglés del EPG para usarlo SOLO como query de búsqueda
+    en la rama inglesa de get_tmdb_data.
+
+    CORRECCIÓN 4: antes se exigían >=2 palabras y 'Blade' (1998) quedaba fuera:
+    la búsqueda es-MX del título completo 'Blade, el cazavampiros' devuelve 0
+    resultados en TMDB, así que la rama inglesa era la única vía para
+    encontrarlo. Se permite ahora min_words=1 porque la rama inglesa es
+    inofensiva: todo candidato devuelto se sigue verificando en
+    _score_tmdb_item contra el título en ESPAÑOL del EPG + el año (veto +-1,
+    patrón subtítulo con año EXACTO), de modo que una query genérica de una
+    palabra no puede producir un falso match; lo peor que pasa es que la
+    búsqueda no lleva a nada.
+
+    Para no lanzar búsquedas inútiles se filtran los genéricos de EPG que
+    nunca son títulos reales y las 'palabras' de una sola letra. La lista de
+    genéricos se obtuvo observando las frecuencias reales en las fuentes
+    mi.tv: 'Comedia' x681, 'Drama' x449, 'Acción' x254, 'Erótica' x167,
+    'Terror' x137, 'Animación' x121, 'C.Ficción' x83, 'Familiar' x82,
+    'Biográfico' x46, 'Romántica' x38, 'Musical' x33, 'Suspenso' x23,
+    'Western' x23, 'Thriller' x21, 'Bélica' x18... mientras que los títulos
+    de una palabra REALES sí se buscan ('Uncharted' x47, 'Neighbors' x34,
+    'Baywatch' x32, 'Skyscraper' x24, 'Megamind' x24, 'Saw', 'Blade'...).
+    La comparación es sin acentos ni mayúsculas ('Acción' == 'accion').
+    """
     for t in elem.findall("title"):
         lang = norm_lang(t.get("lang"))
-        if lang.startswith("en"):
-            text = (t.text or "").strip()
-            if text and text.lower() not in invalid and len(text.split()) >= 2:
-                return text
+        if not lang.startswith("en"):
+            continue
+        text = (t.text or "").strip()
+        norm = strip_accents(text.lower())
+        words = text.split()
+        if (text and norm not in EN_TITLE_JUNK
+                and len(words) >= min_words
+                and all(len(w) >= 2 for w in words)):
+            return text
     return None
+
+# Genéricos de EPG que jamás son títulos reales (géneros ES que mi.tv mete
+# como <title lang="en"> + genéricos EN). Sin acentos, en minúsculas.
+EN_TITLE_JUNK = {strip_accents(w.lower()) for w in {
+    "comedia", "drama", "terror", "accion", "suspenso", "romance",
+    "aventura", "ciencia ficción", "serie", "película", "pelicula",
+    "documental", "erótica", "animación", "c.ficción", "familiar",
+    "biográfico", "romántica", "musical", "western", "thriller", "bélica",
+    "movie", "film", "series", "special", "especial", "episode",
+    "episodio", "premiere", "estreno", "repeat", "rerun",
+    "live", "news", "noticias", "music", "musica", "video",
+    "concert", "concierto", "shorts", "cinema", "theater",
+    "theatre", "award", "awards", "classic", "unknown", "tba",
+    "title", "titulo", "test",
+}}
 
 # =========================
 # TMDB
@@ -900,15 +988,82 @@ def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambi
     title_ratio = max(text_similarity(title, candidate_title), text_similarity(title, candidate_original))
     desc_ratio = overlap_score(desc, overview) if desc and overview else 0.0
     min_title_ratio = 0.78 if ambiguous_title else 0.58
-    if title_ratio < min_title_ratio:
+
+    try:
+        votes = int(item.get("vote_count") or 0)
+    except (TypeError, ValueError):
+        votes = 0
+    try:
+        popularity = float(item.get("popularity") or 0)
+    except (TypeError, ValueError):
+        popularity = 0.0
+
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 1 (anti-vandalismo, restrictiva): si el programa tiene año
+    # conocido (regex del título o URL de la imagen), se rechaza todo
+    # candidato SIN fecha de estreno. Antes, un candidato sin fecha esquivaba
+    # el veto de años ("if year and candidate_year") y podía ganar con la
+    # puntuación máxima. Casos reales: la entrada vandalizada 1723450
+    # 'COMO ENTRENAR A TU DRAGON' (sin fecha) derrotó al remake real de 2025
+    # en mx.hbooestehd; el duplicado 887250 sin fecha derrotó a 'Venom:
+    # Carnage Liberado' (580489); el duplicado 963626 derrotó a 'Tres son
+    # multitud' (1819).
+    # ------------------------------------------------------------------
+    if year and not candidate_year:
         return None
-    if desc and overview:
-        if title_ratio < 0.93 and desc_ratio < 0.18:
-            return None
-        if ambiguous_title and desc_ratio < 0.12:
-            return None
-    elif ambiguous_title and desc:
+
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 2 (firma de vandalismo, restrictiva): candidato sin fecha,
+    # 0 votos y título TODO EN MAYÚSCULAS = entrada vandalizada tipo
+    # 'COMO ENTRENAR A TU DRAGON'. Los shows legítimos sin fecha en TMDB
+    # ('SportsCentre', 'Funny You Should Ask', 'NFL Live'...) no escriben
+    # el título en mayúsculas, por lo que no se ven afectados. Solo aplica
+    # cuando hay >=4 letras (para no tocar siglas tipo 'ET' o 'TV').
+    # ------------------------------------------------------------------
+    if (not candidate_year and votes == 0 and candidate_title
+            and candidate_title.isupper()
+            and sum(1 for c in candidate_title if c.isalpha()) >= 4):
         return None
+
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 3 (patrón "Título original, subtítulo español", puerta
+    # COMPENSADA para no introducir falsos matches): los feeds mi.tv
+    # titulan 'Blade, el cazavampiros', 'ET, el extraterrestre' o
+    # 'Blade II, cazador de vampiros', pero en TMDB el título es solo la
+    # parte original ('Blade', 'E.T. El extraterrestre'), por lo que el
+    # title_ratio cae por debajo del umbral y el match correcto se
+    # rechazaba. La puerta SOLO se abre cuando TODAS las señales
+    # independientes coinciden:
+    #   1. Año EXACTO del candidato == año conocido del programa (no +-1).
+    #   2. TODOS los tokens significativos del título candidato están
+    #      contenidos en el título del EPG (el candidato es la parte
+    #      original; p.ej. {blade} contenido en {blade, cazavampiros}).
+    #   3. El candidato es creíble: >=1 voto o popularity >= 1.0 (las
+    #      entradas vandalizadas tienen 0 votos y ~0 de popularidad).
+    #   4. Piso de title_ratio >= 0.35 contra coincidencias triviales.
+    # ------------------------------------------------------------------
+    subtitle_pattern = False
+    if year and candidate_year and title_ratio >= 0.35:
+        try:
+            exact_year = int(year) == int(candidate_year)
+        except (TypeError, ValueError):
+            exact_year = str(year) == str(candidate_year)
+        if exact_year:
+            cand_tokens = token_set(candidate_title)
+            if cand_tokens and cand_tokens.issubset(token_set(title)):
+                if votes >= 1 or popularity >= 1.0:
+                    subtitle_pattern = True
+
+    if title_ratio < min_title_ratio and not subtitle_pattern:
+        return None
+    if not subtitle_pattern:
+        if desc and overview:
+            if title_ratio < 0.93 and desc_ratio < 0.18:
+                return None
+            if ambiguous_title and desc_ratio < 0.12:
+                return None
+        elif ambiguous_title and desc:
+            return None
     if year and candidate_year:
         try:
             if abs(int(year) - int(candidate_year)) > 1:
@@ -939,6 +1094,13 @@ def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambi
             score += 1.5
         else:
             score -= 7.0
+    if subtitle_pattern:
+        # Bono de corroboración del patrón subtítulo (CORRECCIÓN 3): año exacto
+        # + contención de tokens + credibilidad son señales independientes que
+        # juntas respaldan el match aunque title_ratio sea bajo. Sin este bono,
+        # 'Blade, el cazavampiros' (1998) puntuaría ~5.2 y quedaría por debajo
+        # del umbral de aceptación 5.5 pese a ser el match correcto.
+        score += 2.0
     popularity = item.get("popularity") or 0
     try:
         score += min(float(popularity) / 2000.0, 0.15)
@@ -966,6 +1128,29 @@ def _build_tmdb_result(best_item, prefer_latam, season=None, episode=None):
             result["episode_overview"] = ep_overview
     return result
 
+def _prefer_candidate(sc, item, best_score, best_item):
+    """
+    Desempate determinista entre candidatos de TMDB (CORRECCIÓN 5):
+    a puntuación IGUAL, se prefiere el candidato CON fecha de estreno y, si
+    ambos la tienen, el de más votos. Así un duplicado sin fecha (p.ej. 'The
+    Intern' id 814205: sin fecha, 0 votos) no puede empatar a 15.0 con la
+    película real ('The Intern' id 227981: 2015, ~2000 votos) y ganarle por
+    orden de llegada. Solo reordena empates exactos: nunca cambia el ganador
+    cuando hay puntuaciones distintas.
+    """
+    if best_item is None:
+        return True
+    if abs(sc - best_score) > 1e-9:
+        return sc > best_score
+    item_has_date = bool(extract_candidate_year(item))
+    best_has_date = bool(extract_candidate_year(best_item))
+    if item_has_date != best_has_date:
+        return item_has_date
+    try:
+        return int(item.get("vote_count") or 0) > int(best_item.get("vote_count") or 0)
+    except (TypeError, ValueError):
+        return False
+
 def get_tmdb_data(title, desc="", subtitle="", year=None, prefer_latam=False,
                   season=None, episode=None, english_title=None):
     if not TMDB_API_KEY or not title:
@@ -988,7 +1173,7 @@ def get_tmdb_data(title, desc="", subtitle="", year=None, prefer_latam=False,
                 if item.get("media_type") not in ("movie", "tv"):
                     continue
                 sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title)
-                if sc is not None and sc > best_score:
+                if sc is not None and _prefer_candidate(sc, item, best_score, best_item):
                     best_score = sc
                     best_item = item
             if best_item and best_score >= 5.5:
@@ -1006,7 +1191,7 @@ def get_tmdb_data(title, desc="", subtitle="", year=None, prefer_latam=False,
             if item.get("media_type") not in ("movie", "tv"):
                 continue
             sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title)
-            if sc is not None and sc > best_score:
+            if sc is not None and _prefer_candidate(sc, item, best_score, best_item):
                 best_score = sc
                 best_item = item
         if best_item and best_score >= 5.5:
@@ -1027,7 +1212,7 @@ def get_tmdb_data(title, desc="", subtitle="", year=None, prefer_latam=False,
                 if item.get("media_type") not in ("movie", "tv"):
                     continue
                 sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title)
-                if sc is not None and sc > best_score:
+                if sc is not None and _prefer_candidate(sc, item, best_score, best_item):
                     best_score = sc
                     best_item = item
             if best_item and best_score >= 5.5:
