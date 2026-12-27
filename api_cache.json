@@ -16186,8 +16186,8 @@
           "release_date": "2018-02-23",
           "softcore": false,
           "video": false,
-          "vote_average": 5.539,
-          "vote_count": 439,
+          "vote_average": 5.54,
+          "vote_count": 440,
           "media_type": "movie"
         }
       ],
@@ -19288,7 +19288,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.053,
-          "vote_count": 2999,
+          "vote_count": 3000,
           "media_type": "movie"
         },
         {
@@ -25505,29 +25505,6 @@
       "results": [
         {
           "adult": false,
-          "backdrop_path": "/vJFZLY3v9Ol8BGzVLNTZy2z3jvK.jpg",
-          "genre_ids": [
-            18,
-            53,
-            28,
-            9648
-          ],
-          "id": 44113,
-          "title": "Karma",
-          "original_language": "en",
-          "original_title": "Stone",
-          "overview": "Jack Mabry (Robert De Niro), un oficial de libertad condicional, estudia el caso de Gerald Creeson (Edward Norton), un pirómano que intenta desesperadamente salir de prisión. Al mismo tiempo, su mujer (Milla Jovovich) intenta manipular al oficial para conseguir la libertad de su marido.",
-          "popularity": 4.2787,
-          "poster_path": "/mcdN6DntOAOtKNQKcRKnfFayFis.jpg",
-          "release_date": "2010-10-07",
-          "softcore": false,
-          "video": false,
-          "vote_average": 5.317,
-          "vote_count": 783,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
           "backdrop_path": "/66X23qG4RPk7XPDQCFFHHCage3M.jpg",
           "genre_ids": [
             80,
@@ -25548,6 +25525,29 @@
           "origin_country": [
             "KR"
           ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/vJFZLY3v9Ol8BGzVLNTZy2z3jvK.jpg",
+          "genre_ids": [
+            18,
+            53,
+            28,
+            9648
+          ],
+          "id": 44113,
+          "title": "Karma",
+          "original_language": "en",
+          "original_title": "Stone",
+          "overview": "Jack Mabry (Robert De Niro), un oficial de libertad condicional, estudia el caso de Gerald Creeson (Edward Norton), un pirómano que intenta desesperadamente salir de prisión. Al mismo tiempo, su mujer (Milla Jovovich) intenta manipular al oficial para conseguir la libertad de su marido.",
+          "popularity": 4.2787,
+          "poster_path": "/mcdN6DntOAOtKNQKcRKnfFayFis.jpg",
+          "release_date": "2010-10-07",
+          "softcore": false,
+          "video": false,
+          "vote_average": 5.317,
+          "vote_count": 783,
+          "media_type": "movie"
         },
         {
           "adult": false,
@@ -25612,6 +25612,31 @@
           "media_type": "tv",
           "origin_country": [
             "IN"
+          ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/fHgSqVB1XFiUJsA5PJyxT6q9jI7.jpg",
+          "genre_ids": [
+            16,
+            35,
+            10751,
+            10762
+          ],
+          "id": 133620,
+          "name": "El mundo de Karma",
+          "original_language": "en",
+          "original_name": "Karma's World",
+          "overview": "Karma es una niña con un don musical que hace malabares con el rap y las rimas mientras usa su talento, ambición y corazón para resolver cualquier problema.",
+          "popularity": 4.6299,
+          "poster_path": "/xWoTBTcWicfHnB7hRq1EDKdV1Mw.jpg",
+          "first_air_date": "2021-10-15",
+          "softcore": false,
+          "vote_average": 7.1,
+          "vote_count": 90,
+          "media_type": "tv",
+          "origin_country": [
+            "US"
           ]
         },
         {
@@ -25701,31 +25726,6 @@
           "media_type": "tv",
           "origin_country": [
             "CA"
-          ]
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/fHgSqVB1XFiUJsA5PJyxT6q9jI7.jpg",
-          "genre_ids": [
-            16,
-            35,
-            10751,
-            10762
-          ],
-          "id": 133620,
-          "name": "El mundo de Karma",
-          "original_language": "en",
-          "original_name": "Karma's World",
-          "overview": "Karma es una niña con un don musical que hace malabares con el rap y las rimas mientras usa su talento, ambición y corazón para resolver cualquier problema.",
-          "popularity": 4.6299,
-          "poster_path": "/xWoTBTcWicfHnB7hRq1EDKdV1Mw.jpg",
-          "first_air_date": "2021-10-15",
-          "softcore": false,
-          "vote_average": 7.1,
-          "vote_count": 90,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
           ]
         },
         {
@@ -35302,7 +35302,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 7.013,
-              "vote_count": 23750
+              "vote_count": 23751
             },
             {
               "adult": false,
@@ -35324,7 +35324,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 7.455,
-              "vote_count": 25119
+              "vote_count": 25122
             },
             {
               "adult": false,
@@ -35427,7 +35427,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 8.09,
-              "vote_count": 40871
+              "vote_count": 40873
             },
             {
               "adult": false,
@@ -35449,7 +35449,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 8.246,
-              "vote_count": 33789
+              "vote_count": 33794
             },
             {
               "adult": false,
@@ -35471,7 +35471,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 8.245,
-              "vote_count": 29858
+              "vote_count": 29861
             }
           ]
         },
@@ -35696,6 +35696,47 @@
         },
         {
           "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [
+            99,
+            10402
+          ],
+          "id": 524038,
+          "title": "Stan",
+          "original_language": "en",
+          "original_title": "Stan",
+          "overview": "",
+          "popularity": 0.9067,
+          "poster_path": "/pzpFmNwcKWL5YYquDPt5gA1WJ00.jpg",
+          "release_date": "2018-03-25",
+          "softcore": false,
+          "video": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [
+            35
+          ],
+          "id": 106378,
+          "name": "Uncle Stan",
+          "original_language": "en",
+          "original_name": "Uncle Stan",
+          "overview": "",
+          "popularity": 0.8945,
+          "poster_path": null,
+          "first_air_date": "",
+          "softcore": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "tv",
+          "origin_country": []
+        },
+        {
+          "adult": false,
           "id": 89670,
           "name": "Stan Laurel",
           "original_name": "Stan Laurel",
@@ -35768,47 +35809,6 @@
               "vote_count": 191
             }
           ]
-        },
-        {
-          "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [
-            99,
-            10402
-          ],
-          "id": 524038,
-          "title": "Stan",
-          "original_language": "en",
-          "original_title": "Stan",
-          "overview": "",
-          "popularity": 0.9067,
-          "poster_path": "/pzpFmNwcKWL5YYquDPt5gA1WJ00.jpg",
-          "release_date": "2018-03-25",
-          "softcore": false,
-          "video": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [
-            35
-          ],
-          "id": 106378,
-          "name": "Uncle Stan",
-          "original_language": "en",
-          "original_name": "Uncle Stan",
-          "overview": "",
-          "popularity": 0.8945,
-          "poster_path": null,
-          "first_air_date": "",
-          "softcore": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "tv",
-          "origin_country": []
         },
         {
           "adult": false,
@@ -86493,7 +86493,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.539,
-          "vote_count": 7779,
+          "vote_count": 7780,
           "media_type": "movie"
         },
         {
@@ -104592,7 +104592,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.938,
-          "vote_count": 3363,
+          "vote_count": 3364,
           "media_type": "movie"
         },
         {
@@ -105960,7 +105960,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.495,
-          "vote_count": 10287,
+          "vote_count": 10288,
           "media_type": "movie"
         },
         {
@@ -106753,7 +106753,7 @@
           "first_air_date": "2010-09-24",
           "softcore": false,
           "vote_average": 7.788,
-          "vote_count": 1060,
+          "vote_count": 1061,
           "media_type": "tv",
           "origin_country": [
             "US"
@@ -106846,26 +106846,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [],
-          "id": 275189,
-          "name": "Melissa De La Cruz's Blue Bloods",
-          "original_language": "en",
-          "original_name": "Melissa De La Cruz's Blue Bloods",
-          "overview": "",
-          "popularity": 0.0528,
-          "poster_path": null,
-          "first_air_date": "",
-          "softcore": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/pBCVhUXRzozX6UOxjXGQzBz6Nsc.jpg",
           "genre_ids": [
             18
@@ -106921,6 +106901,26 @@
           "vote_average": 7.0,
           "vote_count": 2,
           "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [],
+          "id": 275189,
+          "name": "Melissa De La Cruz's Blue Bloods",
+          "original_language": "en",
+          "original_name": "Melissa De La Cruz's Blue Bloods",
+          "overview": "",
+          "popularity": 0.0528,
+          "poster_path": null,
+          "first_air_date": "",
+          "softcore": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "tv",
+          "origin_country": [
+            "US"
+          ]
         }
       ],
       "total_pages": 1,
@@ -118228,6 +118228,28 @@
       "results": [
         {
           "adult": false,
+          "backdrop_path": "/6c7j7MQCczzNVvcrNEiXbs8Kt2p.jpg",
+          "genre_ids": [
+            28,
+            18,
+            53
+          ],
+          "id": 9509,
+          "title": "Man on Fire",
+          "original_language": "en",
+          "original_title": "Man on Fire",
+          "overview": "Jaded ex-CIA operative John Creasy reluctantly accepts a job as the bodyguard for a 10-year-old girl in Mexico City. They clash at first, but eventually bond, and when she's kidnapped he's consumed by fury and will stop at nothing to save her life.",
+          "popularity": 9.566,
+          "poster_path": "/grCGLCcTHv9TChibzOwzUpykcjB.jpg",
+          "release_date": "2004-04-23",
+          "softcore": false,
+          "video": false,
+          "vote_average": 7.474,
+          "vote_count": 6101,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
           "backdrop_path": "/dMCfHJRnAZfKoPTjYyZk2QCL8au.jpg",
           "genre_ids": [
             10759,
@@ -118248,28 +118270,6 @@
           "origin_country": [
             "US"
           ]
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/6c7j7MQCczzNVvcrNEiXbs8Kt2p.jpg",
-          "genre_ids": [
-            28,
-            18,
-            53
-          ],
-          "id": 9509,
-          "title": "Man on Fire",
-          "original_language": "en",
-          "original_title": "Man on Fire",
-          "overview": "Jaded ex-CIA operative John Creasy reluctantly accepts a job as the bodyguard for a 10-year-old girl in Mexico City. They clash at first, but eventually bond, and when she's kidnapped he's consumed by fury and will stop at nothing to save her life.",
-          "popularity": 9.566,
-          "poster_path": "/grCGLCcTHv9TChibzOwzUpykcjB.jpg",
-          "release_date": "2004-04-23",
-          "softcore": false,
-          "video": false,
-          "vote_average": 7.5,
-          "vote_count": 6099,
-          "media_type": "movie"
         },
         {
           "adult": false,
@@ -118502,8 +118502,8 @@
           "release_date": "2004-04-23",
           "softcore": false,
           "video": false,
-          "vote_average": 7.5,
-          "vote_count": 6099,
+          "vote_average": 7.474,
+          "vote_count": 6101,
           "media_type": "movie"
         },
         {
@@ -126674,8 +126674,8 @@
           "release_date": "2016-09-28",
           "softcore": false,
           "video": false,
-          "vote_average": 6.841,
-          "vote_count": 10789,
+          "vote_average": 6.84,
+          "vote_count": 10790,
           "media_type": "movie"
         }
       ],
@@ -127416,7 +127416,7 @@
           "release_date": "1974-10-11",
           "softcore": false,
           "video": false,
-          "vote_average": 7.0,
+          "vote_average": 6.964,
           "vote_count": 1049,
           "media_type": "movie"
         },
@@ -127437,7 +127437,7 @@
           "release_date": "2006-12-15",
           "softcore": false,
           "video": false,
-          "vote_average": 5.2,
+          "vote_average": 5.228,
           "vote_count": 652,
           "media_type": "movie"
         },
@@ -153203,7 +153203,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.552,
-          "vote_count": 4710,
+          "vote_count": 4711,
           "media_type": "movie"
         },
         {
@@ -154569,7 +154569,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.008,
-          "vote_count": 10735,
+          "vote_count": 10736,
           "media_type": "movie"
         },
         {
@@ -154660,7 +154660,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.754,
-          "vote_count": 2954,
+          "vote_count": 2955,
           "media_type": "movie"
         },
         {
@@ -154707,26 +154707,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/ie03Js6ZTipFr4i6eBGhNHmp0t0.jpg",
-          "genre_ids": [
-            27
-          ],
-          "id": 18990,
-          "title": "The Mummy",
-          "original_language": "en",
-          "original_title": "The Mummy",
-          "overview": "One by one the archaeologists who discover the 4,000-year-old tomb of Princess Ananka are brutally murdered. Kharis, high priest in Egypt 40 centuries ago, has been brought to life by the power of the ancient gods and his sole purpose is to destroy those responsible for the desecration of the sacred tomb. But Isobel, wife of one of the explorers, resembles the beautiful princess, forcing the speechless and tormented monster to defy commands and abduct Isobel to an unknown fate.",
-          "popularity": 2.0949,
-          "poster_path": "/w3XEtgi8W9tuPQnLVFCPVxtweyC.jpg",
-          "release_date": "1959-08-01",
-          "softcore": false,
-          "video": false,
-          "vote_average": 6.7,
-          "vote_count": 282,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
           "backdrop_path": "/9XZh1a1XbZYP6mHnIooYgzHFbtC.jpg",
           "genre_ids": [
             12,
@@ -154745,6 +154725,26 @@
           "video": false,
           "vote_average": 0.0,
           "vote_count": 0,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/ie03Js6ZTipFr4i6eBGhNHmp0t0.jpg",
+          "genre_ids": [
+            27
+          ],
+          "id": 18990,
+          "title": "The Mummy",
+          "original_language": "en",
+          "original_title": "The Mummy",
+          "overview": "One by one the archaeologists who discover the 4,000-year-old tomb of Princess Ananka are brutally murdered. Kharis, high priest in Egypt 40 centuries ago, has been brought to life by the power of the ancient gods and his sole purpose is to destroy those responsible for the desecration of the sacred tomb. But Isobel, wife of one of the explorers, resembles the beautiful princess, forcing the speechless and tormented monster to defy commands and abduct Isobel to an unknown fate.",
+          "popularity": 2.0949,
+          "poster_path": "/w3XEtgi8W9tuPQnLVFCPVxtweyC.jpg",
+          "release_date": "1959-08-01",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.7,
+          "vote_count": 282,
           "media_type": "movie"
         },
         {
@@ -158496,7 +158496,7 @@
         }
       ],
       "total_pages": 372,
-      "total_results": 7435
+      "total_results": 7436
     }
   },
   "tmdb_details:movie:50456:es-MX": {
@@ -165124,28 +165124,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [
-            35,
-            18,
-            10770
-          ],
-          "id": 327590,
-          "title": "Hancock",
-          "original_language": "en",
-          "original_title": "Hancock",
-          "overview": "",
-          "popularity": 0.5586,
-          "poster_path": "/vNsaey1VEodMJbukkTX2YRMJF1q.jpg",
-          "release_date": "1991-09-01",
-          "softcore": false,
-          "video": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
           "backdrop_path": "/qVhZAeQzIWJlrQCZd8D71pzLBME.jpg",
           "genre_ids": [
             35
@@ -165165,6 +165143,28 @@
           "origin_country": [
             "GB"
           ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [
+            35,
+            18,
+            10770
+          ],
+          "id": 327590,
+          "title": "Hancock",
+          "original_language": "en",
+          "original_title": "Hancock",
+          "overview": "",
+          "popularity": 0.5586,
+          "poster_path": "/vNsaey1VEodMJbukkTX2YRMJF1q.jpg",
+          "release_date": "1991-09-01",
+          "softcore": false,
+          "video": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "movie"
         },
         {
           "adult": false,
@@ -165355,7 +165355,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 7.814,
-              "vote_count": 8016
+              "vote_count": 8017
             },
             {
               "adult": false,
@@ -165569,7 +165569,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 6.08,
-              "vote_count": 1355
+              "vote_count": 1356
             }
           ]
         },
@@ -167511,8 +167511,8 @@
           "release_date": "2019-10-09",
           "softcore": false,
           "video": false,
-          "vote_average": 6.888,
-          "vote_count": 6662,
+          "vote_average": 6.887,
+          "vote_count": 6664,
           "media_type": "movie"
         }
       ],
@@ -171896,8 +171896,8 @@
           "release_date": "1994-08-05",
           "softcore": false,
           "video": false,
-          "vote_average": 6.832,
-          "vote_count": 1405,
+          "vote_average": 6.834,
+          "vote_count": 1406,
           "media_type": "movie"
         },
         {
@@ -177087,6 +177087,27 @@
           "adult": false,
           "backdrop_path": null,
           "genre_ids": [
+            18,
+            37
+          ],
+          "id": 1891485,
+          "title": "The Ghost Rider",
+          "original_language": "en",
+          "original_title": "The Ghost Rider",
+          "overview": "Returning from the East to his family's ranch, Jim Powers discovers that his father has been murdered. When two local outlaws frame him for a bank robbery, Jim must escape custody, expose the real criminals and clear his name while winning the affection of the sheriff's daughter.",
+          "popularity": 0.0,
+          "poster_path": null,
+          "release_date": "1925-01-20",
+          "softcore": false,
+          "video": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [
             28,
             878,
             14
@@ -177209,32 +177230,10 @@
           "vote_average": 7.4,
           "vote_count": 7,
           "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/uY0w6Pf53slRnzrxO7ByazmZHGx.jpg",
-          "genre_ids": [
-            28,
-            878,
-            27
-          ],
-          "id": 693675,
-          "title": "Kamen Rider Ghost: Final Stage",
-          "original_language": "ja",
-          "original_title": "仮面ライダーゴースト ファイナルステージ&番組キャストトークショー",
-          "overview": "A stage show for Kamen Rider Ghost recorded live at Nakano Sun Plaza Hall on October 15th and 16th, 2016.",
-          "popularity": 1.8792,
-          "poster_path": "/mJ50WqtVIHUu0DxPPXZ7MzAURVS.jpg",
-          "release_date": "2017-02-08",
-          "softcore": false,
-          "video": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "movie"
         }
       ],
       "total_pages": 3,
-      "total_results": 42
+      "total_results": 43
     }
   },
   "tmdb_search:el vengador fantasma:es-MX:2007": {
@@ -186112,7 +186111,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.788,
-          "vote_count": 8765,
+          "vote_count": 8769,
           "media_type": "movie"
         },
         {
@@ -186135,7 +186134,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.869,
-          "vote_count": 4685,
+          "vote_count": 4687,
           "media_type": "movie"
         },
         {
@@ -194834,8 +194833,8 @@
           "release_date": "2019-08-21",
           "softcore": false,
           "video": false,
-          "vote_average": 7.1,
-          "vote_count": 6151,
+          "vote_average": 7.09,
+          "vote_count": 6154,
           "media_type": "movie"
         },
         {
@@ -196866,7 +196865,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.411,
-          "vote_count": 8311,
+          "vote_count": 8312,
           "media_type": "movie"
         }
       ],
@@ -211753,8 +211752,8 @@
           "poster_path": "/qYb6uCZOaGv3HAiVB1R40ZiHBd3.jpg",
           "first_air_date": "2007-10-12",
           "softcore": false,
-          "vote_average": 8.619,
-          "vote_count": 1246,
+          "vote_average": 8.617,
+          "vote_count": 1247,
           "media_type": "tv",
           "origin_country": [
             "US"
@@ -212048,8 +212047,8 @@
               "release_date": "2016-03-23",
               "softcore": false,
               "video": false,
-              "vote_average": 6.014,
-              "vote_count": 19723
+              "vote_average": 6.0,
+              "vote_count": 19725
             },
             {
               "adult": false,
@@ -212071,7 +212070,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 7.708,
-              "vote_count": 12449
+              "vote_count": 12450
             }
           ]
         },
@@ -212104,8 +212103,8 @@
               "popularity": 109.391,
               "first_air_date": "2001-10-16",
               "softcore": false,
-              "vote_average": 8.2,
-              "vote_count": 4721,
+              "vote_average": 8.181,
+              "vote_count": 4722,
               "origin_country": [
                 "US"
               ]
@@ -212242,7 +212241,7 @@
               "first_air_date": "2025-03-13",
               "softcore": false,
               "vote_average": 7.828,
-              "vote_count": 1963,
+              "vote_count": 1964,
               "origin_country": [
                 "GB",
                 "US"
@@ -212297,28 +212296,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/5IikBQurDX6o76WZOq3IM2Cdboj.jpg",
-          "genre_ids": [
-            16
-          ],
-          "id": 337249,
-          "name": "Cartoonified! With Kiff",
-          "original_language": "en",
-          "original_name": "Cartoonified! With Kiff",
-          "overview": "",
-          "popularity": 1.7136,
-          "poster_path": "/2OuxeDEiDnPUSFpkmOJFKAWGlcX.jpg",
-          "first_air_date": "2026-10-10",
-          "softcore": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": null,
           "genre_ids": [],
           "id": 1577153,
@@ -212364,12 +212341,34 @@
               "popularity": 189.3892,
               "first_air_date": "2005-09-13",
               "softcore": false,
-              "vote_average": 8.315,
-              "vote_count": 8915,
+              "vote_average": 8.3,
+              "vote_count": 8916,
               "origin_country": [
                 "US"
               ]
             }
+          ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/5IikBQurDX6o76WZOq3IM2Cdboj.jpg",
+          "genre_ids": [
+            16
+          ],
+          "id": 337249,
+          "name": "Cartoonified! With Kiff",
+          "original_language": "en",
+          "original_name": "Cartoonified! With Kiff",
+          "overview": "",
+          "popularity": 1.7136,
+          "poster_path": "/2OuxeDEiDnPUSFpkmOJFKAWGlcX.jpg",
+          "first_air_date": "2026-10-10",
+          "softcore": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "tv",
+          "origin_country": [
+            "US"
           ]
         },
         {
@@ -218122,8 +218121,8 @@
           "release_date": "2009-04-28",
           "softcore": false,
           "video": false,
-          "vote_average": 6.303,
-          "vote_count": 11842,
+          "vote_average": 6.302,
+          "vote_count": 11843,
           "media_type": "movie"
         }
       ],
@@ -219118,7 +219117,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.472,
-          "vote_count": 3109,
+          "vote_count": 3110,
           "media_type": "movie"
         }
       ],
@@ -219978,7 +219977,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.691,
-          "vote_count": 8337,
+          "vote_count": 8341,
           "media_type": "movie"
         },
         {
@@ -220079,8 +220078,8 @@
           "release_date": "2021-10-13",
           "softcore": false,
           "video": false,
-          "vote_average": 7.393,
-          "vote_count": 4160,
+          "vote_average": 7.392,
+          "vote_count": 4162,
           "media_type": "movie"
         },
         {
@@ -227560,7 +227559,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.825,
-          "vote_count": 15101,
+          "vote_count": 15105,
           "media_type": "movie"
         }
       ],
@@ -229526,8 +229525,8 @@
           "release_date": "2025-03-31",
           "softcore": false,
           "video": false,
-          "vote_average": 6.158,
-          "vote_count": 3554,
+          "vote_average": 6.157,
+          "vote_count": 3556,
           "media_type": "movie"
         },
         {
@@ -230192,8 +230191,8 @@
           "release_date": "2026-05-29",
           "softcore": false,
           "video": false,
-          "vote_average": 6.853,
-          "vote_count": 156,
+          "vote_average": 6.847,
+          "vote_count": 157,
           "media_type": "movie"
         },
         {
@@ -233696,8 +233695,8 @@
           "release_date": "2025-04-07",
           "softcore": false,
           "video": false,
-          "vote_average": 6.266,
-          "vote_count": 1092,
+          "vote_average": 6.263,
+          "vote_count": 1093,
           "media_type": "movie"
         }
       ],
@@ -235102,7 +235101,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.24,
-          "vote_count": 8576,
+          "vote_count": 8577,
           "media_type": "movie"
         },
         {
@@ -235150,7 +235149,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.318,
-          "vote_count": 4242,
+          "vote_count": 4243,
           "media_type": "movie"
         },
         {
@@ -235270,29 +235269,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/uekZzyLReK777QKO9xKwiPOelCQ.jpg",
-          "genre_ids": [
-            35,
-            18
-          ],
-          "id": 279471,
-          "name": "Malcolm in the Middle: Life's Still Unfair",
-          "original_language": "en",
-          "original_name": "Malcolm in the Middle: Life's Still Unfair",
-          "overview": "After shielding himself and his daughter from his family for over a decade, Malcolm is dragged back into their orbit when Hal and Lois demand his presence at their 40th anniversary party.",
-          "popularity": 9.2391,
-          "poster_path": "/4uXAZRYtcMfoX2XtY1gcUxLHhjj.jpg",
-          "first_air_date": "2026-04-10",
-          "softcore": false,
-          "vote_average": 7.922,
-          "vote_count": 455,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/v0EkUA9hG3CQGgrX5CAbNvQFyyb.jpg",
           "genre_ids": [
             28,
@@ -235338,49 +235314,25 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/l9SnQHg8nfPIU7Vuu5HMcvZu6Ex.jpg",
+          "backdrop_path": "/uekZzyLReK777QKO9xKwiPOelCQ.jpg",
           "genre_ids": [
-            18,
-            35
+            35,
+            18
           ],
-          "id": 110545,
-          "name": "So Not Worth It",
-          "original_language": "ko",
-          "original_name": "내일 지구가 망해버렸으면 좋겠어",
-          "overview": "New friends, new loves and new experiences mix together inside a colorful college dormitory in Korea that's home to students from around the world.",
-          "popularity": 8.89,
-          "poster_path": "/wiByXTq5vaDppWnYCLt6fzDuu7x.jpg",
-          "first_air_date": "2021-06-18",
-          "softcore": false,
-          "vote_average": 7.7,
-          "vote_count": 108,
-          "media_type": "tv",
-          "origin_country": [
-            "KR"
-          ]
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/eTEBlNvMGrsnk8vQ6JH5LDTsjoL.jpg",
-          "genre_ids": [
-            10762,
-            16,
-            10751
-          ],
-          "id": 40157,
-          "name": "Poppy Cat",
+          "id": 279471,
+          "name": "Malcolm in the Middle: Life's Still Unfair",
           "original_language": "en",
-          "original_name": "Poppy Cat",
-          "overview": "Join Poppy Cat and her friends as they embark on extraordinary adventures through fantastical lands. Seen through the eyes of Poppy's imaginative young owner, a little girl named Lara, each episode tells the tale of a very special cat and her colorful band of friends.",
-          "popularity": 12.5632,
-          "poster_path": "/eLSS0gEbMLBWb20kja6nQx12uI0.jpg",
-          "first_air_date": "2011-05-02",
+          "original_name": "Malcolm in the Middle: Life's Still Unfair",
+          "overview": "After shielding himself and his daughter from his family for over a decade, Malcolm is dragged back into their orbit when Hal and Lois demand his presence at their 40th anniversary party.",
+          "popularity": 9.2391,
+          "poster_path": "/4uXAZRYtcMfoX2XtY1gcUxLHhjj.jpg",
+          "first_air_date": "2026-04-10",
           "softcore": false,
-          "vote_average": 10.0,
-          "vote_count": 1,
+          "vote_average": 7.922,
+          "vote_count": 455,
           "media_type": "tv",
           "origin_country": [
-            "GB"
+            "US"
           ]
         },
         {
@@ -235401,7 +235353,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 8.119,
-          "vote_count": 6587,
+          "vote_count": 6589,
           "media_type": "movie"
         },
         {
@@ -235423,7 +235375,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.821,
-          "vote_count": 2429,
+          "vote_count": 2431,
           "media_type": "movie"
         },
         {
@@ -235447,28 +235399,6 @@
           "vote_average": 6.326,
           "vote_count": 3936,
           "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/qgYK2c5Yl6h0K7s0ClLa3lIcKuV.jpg",
-          "genre_ids": [
-            10764
-          ],
-          "id": 204082,
-          "name": "Squid Game: The Challenge",
-          "original_language": "en",
-          "original_name": "Squid Game: The Challenge",
-          "overview": "In this reality competition show inspired by \"Squid Game,\" 456 players put their skills to the ultimate test for a life-changing $4.56 million prize.",
-          "popularity": 7.7176,
-          "poster_path": "/eAjXAgdjPMZH9Ugub7XYPowFoS1.jpg",
-          "first_air_date": "2023-11-22",
-          "softcore": false,
-          "vote_average": 6.48,
-          "vote_count": 661,
-          "media_type": "tv",
-          "origin_country": [
-            "GB"
-          ]
         },
         {
           "adult": false,
@@ -235516,6 +235446,29 @@
         },
         {
           "adult": false,
+          "backdrop_path": "/l9SnQHg8nfPIU7Vuu5HMcvZu6Ex.jpg",
+          "genre_ids": [
+            18,
+            35
+          ],
+          "id": 110545,
+          "name": "So Not Worth It",
+          "original_language": "ko",
+          "original_name": "내일 지구가 망해버렸으면 좋겠어",
+          "overview": "New friends, new loves and new experiences mix together inside a colorful college dormitory in Korea that's home to students from around the world.",
+          "popularity": 8.89,
+          "poster_path": "/wiByXTq5vaDppWnYCLt6fzDuu7x.jpg",
+          "first_air_date": "2021-06-18",
+          "softcore": false,
+          "vote_average": 7.7,
+          "vote_count": 108,
+          "media_type": "tv",
+          "origin_country": [
+            "KR"
+          ]
+        },
+        {
+          "adult": false,
           "backdrop_path": "/iL5eGI9ctHdUOV4yG6dyGKctSEX.jpg",
           "genre_ids": [
             10749,
@@ -235534,6 +235487,48 @@
           "vote_average": 8.506,
           "vote_count": 268,
           "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/c9eioGwKnt6TbDzCvbd45t9WleX.jpg",
+          "genre_ids": [],
+          "id": 85036,
+          "name": "Legends of the Lost with Megan Fox",
+          "original_language": "en",
+          "original_name": "Legends of the Lost with Megan Fox",
+          "overview": "Actress Megan Fox has peeked behind the curtain of some of these ancient sites, igniting an insatiable curiosity to learn more about these lost worlds. She embarks on an epic international journey to investigate and find answers to these enduring mysteries.",
+          "popularity": 2.461,
+          "poster_path": "/qvLi5f3QVkKj3ICNiH6rk2uld9M.jpg",
+          "first_air_date": "2018-12-04",
+          "softcore": false,
+          "vote_average": 7.2,
+          "vote_count": 14,
+          "media_type": "tv",
+          "origin_country": []
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/eTEBlNvMGrsnk8vQ6JH5LDTsjoL.jpg",
+          "genre_ids": [
+            10762,
+            16,
+            10751
+          ],
+          "id": 40157,
+          "name": "Poppy Cat",
+          "original_language": "en",
+          "original_name": "Poppy Cat",
+          "overview": "Join Poppy Cat and her friends as they embark on extraordinary adventures through fantastical lands. Seen through the eyes of Poppy's imaginative young owner, a little girl named Lara, each episode tells the tale of a very special cat and her colorful band of friends.",
+          "popularity": 12.5632,
+          "poster_path": "/eLSS0gEbMLBWb20kja6nQx12uI0.jpg",
+          "first_air_date": "2011-05-02",
+          "softcore": false,
+          "vote_average": 10.0,
+          "vote_count": 1,
+          "media_type": "tv",
+          "origin_country": [
+            "GB"
+          ]
         }
       ],
       "total_pages": 38,
@@ -236897,7 +236892,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.898,
-          "vote_count": 12057,
+          "vote_count": 12058,
           "media_type": "movie"
         },
         {
@@ -236950,6 +236945,27 @@
         },
         {
           "adult": false,
+          "backdrop_path": "/fr4rvbtATRrM7cruiVlbD2EJM2C.jpg",
+          "genre_ids": [
+            16,
+            10751
+          ],
+          "id": 13284,
+          "title": "Barbie: Fairytopia",
+          "original_language": "en",
+          "original_title": "Barbie: Fairytopia",
+          "overview": "Elina es una hermosa hada de las flores que descubre que su hogar sufre una terrible enfermedad que está matando a todas los flores y haciendo que las hadas sean incapaces de volar.",
+          "popularity": 4.6542,
+          "poster_path": "/a0VPQHpLNCWWmiXwjD7aJVRaH78.jpg",
+          "release_date": "2005-03-08",
+          "softcore": false,
+          "video": true,
+          "vote_average": 6.821,
+          "vote_count": 789,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
           "backdrop_path": "/vDPYtN7cdfYMFA8apUueyW5eiJs.jpg",
           "genre_ids": [
             16,
@@ -236972,27 +236988,6 @@
           "origin_country": [
             "US"
           ]
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/fr4rvbtATRrM7cruiVlbD2EJM2C.jpg",
-          "genre_ids": [
-            16,
-            10751
-          ],
-          "id": 13284,
-          "title": "Barbie: Fairytopia",
-          "original_language": "en",
-          "original_title": "Barbie: Fairytopia",
-          "overview": "Elina es una hermosa hada de las flores que descubre que su hogar sufre una terrible enfermedad que está matando a todas los flores y haciendo que las hadas sean incapaces de volar.",
-          "popularity": 4.6542,
-          "poster_path": "/a0VPQHpLNCWWmiXwjD7aJVRaH78.jpg",
-          "release_date": "2005-03-08",
-          "softcore": false,
-          "video": true,
-          "vote_average": 6.821,
-          "vote_count": 789,
-          "media_type": "movie"
         },
         {
           "adult": false,
@@ -237039,29 +237034,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/z7b8Z2gddtCxTNC5O9gdRrC6g25.jpg",
-          "genre_ids": [
-            10762,
-            16
-          ],
-          "id": 78839,
-          "name": "Barbie Dreamtopia",
-          "original_language": "en",
-          "original_name": "Barbie Dreamtopia",
-          "overview": "En un fantástico y colorido mundo, Chelsea secunda a Barbie, la princesa Arcoiris. A quien ayudará a encontrar una piedra mágica, que tiene la particularidad de colorear con bellos tonos toda la Bahía Arcoíris, el lugar en donde viven cada una de sus aventuras.",
-          "popularity": 5.9923,
-          "poster_path": "/pZIqoUstOEyaoImA1Uk3lSNO5hq.jpg",
-          "first_air_date": "2017-05-26",
-          "softcore": false,
-          "vote_average": 5.0,
-          "vote_count": 5,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/jXD8EoKLyiQzfjWc125hrAzcJ07.jpg",
           "genre_ids": [
             10751,
@@ -237104,6 +237076,29 @@
           "vote_average": 6.899,
           "vote_count": 766,
           "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/z7b8Z2gddtCxTNC5O9gdRrC6g25.jpg",
+          "genre_ids": [
+            10762,
+            16
+          ],
+          "id": 78839,
+          "name": "Barbie Dreamtopia",
+          "original_language": "en",
+          "original_name": "Barbie Dreamtopia",
+          "overview": "En un fantástico y colorido mundo, Chelsea secunda a Barbie, la princesa Arcoiris. A quien ayudará a encontrar una piedra mágica, que tiene la particularidad de colorear con bellos tonos toda la Bahía Arcoíris, el lugar en donde viven cada una de sus aventuras.",
+          "popularity": 5.9923,
+          "poster_path": "/pZIqoUstOEyaoImA1Uk3lSNO5hq.jpg",
+          "first_air_date": "2017-05-26",
+          "softcore": false,
+          "vote_average": 5.0,
+          "vote_count": 5,
+          "media_type": "tv",
+          "origin_country": [
+            "US"
+          ]
         },
         {
           "adult": false,
@@ -237256,26 +237251,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/8IXQiPQBQftase9jNOdhCyREIEC.jpg",
-          "genre_ids": [],
-          "id": 291440,
-          "name": "Barbie Vlogs",
-          "original_language": "en",
-          "original_name": "Barbie Vlogs",
-          "overview": "",
-          "popularity": 2.4092,
-          "poster_path": "/gkEjigQK1CAsOYNKZjnTu3z9k9r.jpg",
-          "first_air_date": "2015-06-19",
-          "softcore": false,
-          "vote_average": 5.0,
-          "vote_count": 1,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/y8w1IaNDP0jMcZ0AfSruXlEVllY.jpg",
           "genre_ids": [
             16,
@@ -237316,6 +237291,28 @@
           "video": false,
           "vote_average": 2.881,
           "vote_count": 21,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/4yN3l7ZQgGDZOewvoiWKcLt7EVb.jpg",
+          "genre_ids": [
+            16,
+            10751,
+            14
+          ],
+          "id": 57737,
+          "title": "Barbie: El Secreto de las Hadas",
+          "original_language": "en",
+          "original_title": "Barbie: A Fairy Secret",
+          "overview": "Barbie descubre que hay hadas que viven en secreto a nuestro alrededor. Cuando Ken es inesperadamente secuestrado por un grupo de hadas, dos amigas estilistas de Barbie le revelan que realmente son hadas y que Ken ha sido llevado a un mundo mágico secreto no muy lejano. Barbie y su rival Raquelle se embarcan junto a las hadas amigas en una aventura repleta de acción para traerlo de vuelta. En su viaje han de unir fuerzas y aprenderán que la auténtica magia no está en ese mundo de hadas, sino en el poder de la verdadera amistad.",
+          "popularity": 3.1688,
+          "poster_path": "/gWLvz00qL5GXFsPqB3rl7ysYB5j.jpg",
+          "release_date": "2011-03-01",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.9,
+          "vote_count": 567,
           "media_type": "movie"
         }
       ],
@@ -238041,7 +238038,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 8.511,
-          "vote_count": 28181,
+          "vote_count": 28185,
           "media_type": "movie"
         }
       ],
@@ -238189,8 +238186,8 @@
           "release_date": "2026-09-09",
           "softcore": false,
           "video": false,
-          "vote_average": 7.076,
-          "vote_count": 492,
+          "vote_average": 7.1,
+          "vote_count": 494,
           "media_type": "movie"
         }
       ],
@@ -238323,8 +238320,8 @@
           "release_date": "2001-06-22",
           "softcore": false,
           "video": false,
-          "vote_average": 7.026,
-          "vote_count": 11469,
+          "vote_average": 7.025,
+          "vote_count": 11472,
           "media_type": "movie"
         },
         {
@@ -238368,7 +238365,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.561,
-          "vote_count": 8139,
+          "vote_count": 8140,
           "media_type": "movie"
         },
         {
@@ -238450,8 +238447,8 @@
           "release_date": "2023-05-17",
           "softcore": false,
           "video": false,
-          "vote_average": 6.948,
-          "vote_count": 6706,
+          "vote_average": 6.947,
+          "vote_count": 6707,
           "media_type": "movie"
         },
         {
@@ -238472,8 +238469,8 @@
           "release_date": "2015-04-01",
           "softcore": false,
           "video": false,
-          "vote_average": 7.203,
-          "vote_count": 11729,
+          "vote_average": 7.202,
+          "vote_count": 11731,
           "media_type": "movie"
         },
         {
@@ -238539,7 +238536,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.951,
-          "vote_count": 8041,
+          "vote_count": 8043,
           "media_type": "movie"
         },
         {
@@ -238582,7 +238579,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.525,
-          "vote_count": 8631,
+          "vote_count": 8632,
           "media_type": "movie"
         },
         {
@@ -242781,7 +242778,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.514,
-          "vote_count": 13275,
+          "vote_count": 13277,
           "media_type": "movie"
         }
       ],
@@ -242932,8 +242929,8 @@
           "release_date": "1978-10-25",
           "softcore": false,
           "video": false,
-          "vote_average": 7.552,
-          "vote_count": 6635,
+          "vote_average": 7.551,
+          "vote_count": 6636,
           "media_type": "movie"
         },
         {
@@ -243164,8 +243161,8 @@
           "release_date": "2020-10-07",
           "softcore": false,
           "video": false,
-          "vote_average": 5.872,
-          "vote_count": 1893,
+          "vote_average": 5.87,
+          "vote_count": 1894,
           "media_type": "movie"
         },
         {
@@ -245342,29 +245339,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.365,
-          "vote_count": 22040,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/sxskOU71CO8LaNX2LOtjYFUtKv7.jpg",
-          "genre_ids": [
-            28,
-            12,
-            878
-          ],
-          "id": 1930,
-          "title": "El sorprendente Hombre Araña",
-          "original_language": "en",
-          "original_title": "The Amazing Spider-Man",
-          "overview": "Peter Parker es un estudiante que fue abandonado por sus padres cuando era niño, quedando a cargo de su tío Ben y su tía May. Cuando Peter descubre un misterioso maletín perteneciente a su padre, comienza la búsqueda para entender la desaparición de sus padres, que lo lleva directamente al laboratorio en Oscorp del Dr. Curt Connors , ex compañero de trabajo de su padre.",
-          "popularity": 21.5107,
-          "poster_path": "/9MsCANWyLJmz2MAEqiy9vKMpyc8.jpg",
-          "release_date": "2012-06-23",
-          "softcore": false,
-          "video": false,
-          "vote_average": 6.769,
-          "vote_count": 19560,
+          "vote_count": 22042,
           "media_type": "movie"
         },
         {
@@ -245393,6 +245368,28 @@
         },
         {
           "adult": false,
+          "backdrop_path": "/sxskOU71CO8LaNX2LOtjYFUtKv7.jpg",
+          "genre_ids": [
+            28,
+            12,
+            878
+          ],
+          "id": 1930,
+          "title": "El sorprendente Hombre Araña",
+          "original_language": "en",
+          "original_title": "The Amazing Spider-Man",
+          "overview": "Peter Parker es un estudiante que fue abandonado por sus padres cuando era niño, quedando a cargo de su tío Ben y su tía May. Cuando Peter descubre un misterioso maletín perteneciente a su padre, comienza la búsqueda para entender la desaparición de sus padres, que lo lleva directamente al laboratorio en Oscorp del Dr. Curt Connors , ex compañero de trabajo de su padre.",
+          "popularity": 21.5107,
+          "poster_path": "/9MsCANWyLJmz2MAEqiy9vKMpyc8.jpg",
+          "release_date": "2012-06-23",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.769,
+          "vote_count": 19561,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
           "backdrop_path": "/FfAU0PUs8AJkMU2VbkVNFtRXR4.jpg",
           "genre_ids": [
             28,
@@ -245409,8 +245406,8 @@
           "release_date": "2007-05-01",
           "softcore": false,
           "video": false,
-          "vote_average": 6.489,
-          "vote_count": 16210,
+          "vote_average": 6.49,
+          "vote_count": 16212,
           "media_type": "movie"
         },
         {
@@ -245457,7 +245454,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.344,
-          "vote_count": 17420,
+          "vote_count": 17422,
           "media_type": "movie"
         },
         {
@@ -245488,28 +245485,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/k0hlAzTryCYX1O1LyC6P8tAa8s0.jpg",
-          "genre_ids": [
-            28,
-            12,
-            878
-          ],
-          "id": 102382,
-          "title": "El sorprendente Hombre Araña 2: La amenaza de Electro",
-          "original_language": "en",
-          "original_title": "The Amazing Spider-Man 2",
-          "overview": "Ser el Hombre Araña es genial. Para Peter Parker, no hay mejor sensación que columpiarse entre rascacielos, ser el héroe y pasar el tiempo con Gwen. Pero ser el Hombre Araña no es gratuito: solo él puede proteger a sus conciudadanos de Nueva York de los temibles villanos que amenazan a la ciudad. Con el surgimiento de Electro, Peter debe enfrentar a un enemigo mucho más poderoso que él. Y como su antiguo amigo, Harry Osborn, regresa, Peter se da cuenta de que todos sus enemigos tienen algo en común: Oscorp.",
-          "popularity": 20.612,
-          "poster_path": "/5SXqjWJqtBTzeWJvWAB8rw74tvi.jpg",
-          "release_date": "2014-04-16",
-          "softcore": false,
-          "video": false,
-          "vote_average": 6.568,
-          "vote_count": 15148,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
           "backdrop_path": "/49VI6PxMo3swVqq0VLELEQ2fpks.jpg",
           "genre_ids": [
             10765,
@@ -245530,6 +245505,28 @@
           "origin_country": [
             "US"
           ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/k0hlAzTryCYX1O1LyC6P8tAa8s0.jpg",
+          "genre_ids": [
+            28,
+            12,
+            878
+          ],
+          "id": 102382,
+          "title": "El sorprendente Hombre Araña 2: La amenaza de Electro",
+          "original_language": "en",
+          "original_title": "The Amazing Spider-Man 2",
+          "overview": "Ser el Hombre Araña es genial. Para Peter Parker, no hay mejor sensación que columpiarse entre rascacielos, ser el héroe y pasar el tiempo con Gwen. Pero ser el Hombre Araña no es gratuito: solo él puede proteger a sus conciudadanos de Nueva York de los temibles villanos que amenazan a la ciudad. Con el surgimiento de Electro, Peter debe enfrentar a un enemigo mucho más poderoso que él. Y como su antiguo amigo, Harry Osborn, regresa, Peter se da cuenta de que todos sus enemigos tienen algo en común: Oscorp.",
+          "popularity": 20.612,
+          "poster_path": "/5SXqjWJqtBTzeWJvWAB8rw74tvi.jpg",
+          "release_date": "2014-04-16",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.568,
+          "vote_count": 15150,
+          "media_type": "movie"
         },
         {
           "adult": false,
@@ -245664,7 +245661,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.942,
-          "vote_count": 23870,
+          "vote_count": 23872,
           "media_type": "movie"
         },
         {
@@ -245685,8 +245682,8 @@
           "release_date": "2017-07-05",
           "softcore": false,
           "video": false,
-          "vote_average": 7.332,
-          "vote_count": 24495,
+          "vote_average": 7.331,
+          "vote_count": 24499,
           "media_type": "movie"
         },
         {
@@ -245708,7 +245705,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.382,
-          "vote_count": 18149,
+          "vote_count": 18151,
           "media_type": "movie"
         },
         {
@@ -253087,8 +253084,8 @@
           "release_date": "2000-06-29",
           "softcore": false,
           "video": false,
-          "vote_average": 6.501,
-          "vote_count": 2756,
+          "vote_average": 6.502,
+          "vote_count": 2757,
           "media_type": "movie"
         },
         {
@@ -253108,8 +253105,8 @@
           "release_date": "2022-02-24",
           "softcore": false,
           "video": false,
-          "vote_average": 6.812,
-          "vote_count": 1383,
+          "vote_average": 6.81,
+          "vote_count": 1384,
           "media_type": "movie"
         },
         {
@@ -253150,8 +253147,8 @@
           "release_date": "2014-10-15",
           "softcore": false,
           "video": false,
-          "vote_average": 6.199,
-          "vote_count": 795,
+          "vote_average": 6.197,
+          "vote_count": 796,
           "media_type": "movie"
         }
       ],
@@ -260365,7 +260362,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.742,
-          "vote_count": 8142,
+          "vote_count": 8143,
           "media_type": "movie"
         },
         {
@@ -260683,6 +260680,44 @@
         {
           "adult": false,
           "backdrop_path": null,
+          "genre_ids": [],
+          "id": 949282,
+          "title": "Big Fish, Little Fish",
+          "original_language": "en",
+          "original_title": "Big Fish, Little Fish",
+          "overview": "1999 drama film",
+          "popularity": 0.1241,
+          "poster_path": null,
+          "release_date": "1999-04-24",
+          "softcore": false,
+          "video": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [
+            99
+          ],
+          "id": 1452991,
+          "title": "Big Fish in China",
+          "original_language": "en",
+          "original_title": "Big Fish in China",
+          "overview": "Recording of the documentary 'Big Fish in China', a film looking at the work and life of Zhang Yimou, one of China's most famous film directors, and his leading lady and partner, Gong Li.",
+          "popularity": 0.1452,
+          "poster_path": "/bIRCfgA7fcQXIdiqDwfMhKETL40.jpg",
+          "release_date": "1994-10-05",
+          "softcore": false,
+          "video": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
           "genre_ids": [
             10764
           ],
@@ -260724,34 +260759,14 @@
           "adult": false,
           "backdrop_path": null,
           "genre_ids": [],
-          "id": 949282,
-          "title": "Big Fish, Little Fish",
-          "original_language": "en",
-          "original_title": "Big Fish, Little Fish",
-          "overview": "1999 drama film",
-          "popularity": 0.1241,
+          "id": 660200,
+          "title": "Big Fish",
+          "original_language": "pl",
+          "original_title": "Wieloryb",
+          "overview": "A sperm whale is lying by the Vistula River in Warsaw. This absurd situation stirs and mobilizes the local community and tourists who gather by the riverbank. On one hand, the whale is a metaphor for the disruption of the ecological system, but at the same time, it's a medium to study people’s reactions to the death of a huge mammal. We observe a sociological portrait of the audience. People speculate and wonder, offer help or ask questions. The sperm whale appeals to everyone, regardless of their social or cultural background. The movie is a complicated riddle. It depicts how close we are to a man-made ecological disaster – what more needs to happen to stop global pollution?",
+          "popularity": 0.1963,
           "poster_path": null,
-          "release_date": "1999-04-24",
-          "softcore": false,
-          "video": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [
-            99
-          ],
-          "id": 1452991,
-          "title": "Big Fish in China",
-          "original_language": "en",
-          "original_title": "Big Fish in China",
-          "overview": "Recording of the documentary 'Big Fish in China', a film looking at the work and life of Zhang Yimou, one of China's most famous film directors, and his leading lady and partner, Gong Li.",
-          "popularity": 0.1452,
-          "poster_path": "/bIRCfgA7fcQXIdiqDwfMhKETL40.jpg",
-          "release_date": "1994-10-05",
+          "release_date": "2018-01-01",
           "softcore": false,
           "video": false,
           "vote_average": 0.0,
@@ -260775,24 +260790,6 @@
           "vote_count": 0,
           "media_type": "tv",
           "origin_country": []
-        },
-        {
-          "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [],
-          "id": 660200,
-          "title": "Big Fish",
-          "original_language": "pl",
-          "original_title": "Wieloryb",
-          "overview": "A sperm whale is lying by the Vistula River in Warsaw. This absurd situation stirs and mobilizes the local community and tourists who gather by the riverbank. On one hand, the whale is a metaphor for the disruption of the ecological system, but at the same time, it's a medium to study people’s reactions to the death of a huge mammal. We observe a sociological portrait of the audience. People speculate and wonder, offer help or ask questions. The sperm whale appeals to everyone, regardless of their social or cultural background. The movie is a complicated riddle. It depicts how close we are to a man-made ecological disaster – what more needs to happen to stop global pollution?",
-          "popularity": 0.1963,
-          "poster_path": null,
-          "release_date": "2018-01-01",
-          "softcore": false,
-          "video": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "movie"
         },
         {
           "adult": false,
@@ -261745,8 +261742,8 @@
           "release_date": "2021-07-29",
           "softcore": false,
           "video": false,
-          "vote_average": 6.584,
-          "vote_count": 2418,
+          "vote_average": 6.581,
+          "vote_count": 2419,
           "media_type": "movie"
         },
         {
@@ -262472,8 +262469,8 @@
           "release_date": "2025-03-17",
           "softcore": false,
           "video": false,
-          "vote_average": 6.311,
-          "vote_count": 1034,
+          "vote_average": 6.312,
+          "vote_count": 1035,
           "media_type": "movie"
         }
       ],
@@ -263056,7 +263053,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.931,
-          "vote_count": 8535,
+          "vote_count": 8537,
           "media_type": "movie"
         },
         {
@@ -263074,8 +263071,8 @@
           "poster_path": "/zFiAQUrWfD0xdQzyMLDEqsKIHVQ.jpg",
           "first_air_date": "2024-05-09",
           "softcore": false,
-          "vote_average": 8.275,
-          "vote_count": 710,
+          "vote_average": 8.276,
+          "vote_count": 711,
           "media_type": "tv",
           "origin_country": [
             "DE"
@@ -263116,50 +263113,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/w2xDGa1252imRPgCbiY48AbkRBn.jpg",
-          "genre_ids": [
-            27,
-            53
-          ],
-          "id": 1291595,
-          "title": "La noche del demonio: Están entre nosotros",
-          "original_language": "en",
-          "original_title": "Insidious: Out of the Further",
-          "overview": "Un trío de acosadores se infiltra en un tranquilo suburbio y obliga a una nueva familia a entrar en el plano astral, donde descubren una verdad aterradora: el Más Allá se está filtrando al mundo real.",
-          "popularity": 29.6843,
-          "poster_path": "/icc5Tjg14CZH94b0CDBQ2PP8YjH.jpg",
-          "release_date": "2026-08-19",
-          "softcore": false,
-          "video": false,
-          "vote_average": 7.597,
-          "vote_count": 1206,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/sZfPvpojVXWwXYAs8qgDtyzAjGf.jpg",
-          "genre_ids": [
-            18,
-            35
-          ],
-          "id": 195721,
-          "name": "El primero de nosotros",
-          "original_language": "es",
-          "original_name": "El primero de nosotros",
-          "overview": "Un diagnóstico inesperado obliga a un grupo de amigos a pensar las prioridades de la vida.",
-          "popularity": 3.1908,
-          "poster_path": "/r5Z5ygBH9HYLY3nUPzvdSvlfW4Q.jpg",
-          "first_air_date": "2022-03-21",
-          "softcore": false,
-          "vote_average": 5.5,
-          "vote_count": 2,
-          "media_type": "tv",
-          "origin_country": [
-            "AR"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/9M5j90T6KhBvX7vYoXJws7XRIgq.jpg",
           "genre_ids": [
             16,
@@ -263183,6 +263136,27 @@
         },
         {
           "adult": false,
+          "backdrop_path": "/w2xDGa1252imRPgCbiY48AbkRBn.jpg",
+          "genre_ids": [
+            27,
+            53
+          ],
+          "id": 1291595,
+          "title": "La noche del demonio: Están entre nosotros",
+          "original_language": "en",
+          "original_title": "Insidious: Out of the Further",
+          "overview": "Un trío de acosadores se infiltra en un tranquilo suburbio y obliga a una nueva familia a entrar en el plano astral, donde descubren una verdad aterradora: el Más Allá se está filtrando al mundo real.",
+          "popularity": 29.6843,
+          "poster_path": "/icc5Tjg14CZH94b0CDBQ2PP8YjH.jpg",
+          "release_date": "2026-08-19",
+          "softcore": false,
+          "video": false,
+          "vote_average": 7.597,
+          "vote_count": 1206,
+          "media_type": "movie"
+        },
+        {
+          "adult": false,
           "backdrop_path": "/cFIhysVgbJQPXmDqfaTP3Uub4fY.jpg",
           "genre_ids": [
             10765,
@@ -263202,6 +263176,29 @@
           "media_type": "tv",
           "origin_country": [
             "RU"
+          ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/sZfPvpojVXWwXYAs8qgDtyzAjGf.jpg",
+          "genre_ids": [
+            18,
+            35
+          ],
+          "id": 195721,
+          "name": "El primero de nosotros",
+          "original_language": "es",
+          "original_name": "El primero de nosotros",
+          "overview": "Un diagnóstico inesperado obliga a un grupo de amigos a pensar las prioridades de la vida.",
+          "popularity": 3.1908,
+          "poster_path": "/r5Z5ygBH9HYLY3nUPzvdSvlfW4Q.jpg",
+          "first_air_date": "2022-03-21",
+          "softcore": false,
+          "vote_average": 5.5,
+          "vote_count": 2,
+          "media_type": "tv",
+          "origin_country": [
+            "AR"
           ]
         },
         {
@@ -263242,8 +263239,8 @@
           "release_date": "2021-03-31",
           "softcore": false,
           "video": false,
-          "vote_average": 6.535,
-          "vote_count": 2318,
+          "vote_average": 6.534,
+          "vote_count": 2319,
           "media_type": "movie"
         },
         {
@@ -263289,6 +263286,31 @@
         },
         {
           "adult": false,
+          "backdrop_path": "/iqi9s7UFG9xqr4ZxrUBgPAH4H3R.jpg",
+          "genre_ids": [
+            18,
+            10751,
+            35,
+            99
+          ],
+          "id": 157102,
+          "name": "Nosotros",
+          "original_language": "it",
+          "original_name": "Noi",
+          "overview": "Tras la muerte de Luca, un chico de 17 años, la vida de sus padres, Chiara y Michele, cambia por completo. Este cambio se traducirá en un distanciamiento en su relación que les hará aprender a dejar las desavenencias a un lado y unirse para superar la muerte de su hijo.",
+          "popularity": 1.1511,
+          "poster_path": "/xSe3SrgpvOb66AkPop0a4Pi2M0n.jpg",
+          "first_air_date": "2022-03-06",
+          "softcore": false,
+          "vote_average": 6.045,
+          "vote_count": 11,
+          "media_type": "tv",
+          "origin_country": [
+            "IT"
+          ]
+        },
+        {
+          "adult": false,
           "backdrop_path": "/yZaDYGN9We0TgGCX3ncwpCSJyZE.jpg",
           "genre_ids": [
             18,
@@ -263328,31 +263350,6 @@
           "vote_average": 7.548,
           "vote_count": 189,
           "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": "/iqi9s7UFG9xqr4ZxrUBgPAH4H3R.jpg",
-          "genre_ids": [
-            18,
-            10751,
-            35,
-            99
-          ],
-          "id": 157102,
-          "name": "Nosotros",
-          "original_language": "it",
-          "original_name": "Noi",
-          "overview": "Tras la muerte de Luca, un chico de 17 años, la vida de sus padres, Chiara y Michele, cambia por completo. Este cambio se traducirá en un distanciamiento en su relación que les hará aprender a dejar las desavenencias a un lado y unirse para superar la muerte de su hijo.",
-          "popularity": 1.1511,
-          "poster_path": "/xSe3SrgpvOb66AkPop0a4Pi2M0n.jpg",
-          "first_air_date": "2022-03-06",
-          "softcore": false,
-          "vote_average": 6.045,
-          "vote_count": 11,
-          "media_type": "tv",
-          "origin_country": [
-            "IT"
-          ]
         },
         {
           "adult": false,
@@ -273328,8 +273325,8 @@
               "release_date": "2018-03-08",
               "softcore": false,
               "video": false,
-              "vote_average": 5.026,
-              "vote_count": 1918
+              "vote_average": 5.024,
+              "vote_count": 1919
             },
             {
               "adult": false,
@@ -273614,7 +273611,7 @@
               "softcore": false,
               "video": false,
               "vote_average": 6.024,
-              "vote_count": 460
+              "vote_count": 461
             },
             {
               "adult": false,
@@ -274609,7 +274606,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 6.876,
-          "vote_count": 5105,
+          "vote_count": 5106,
           "media_type": "movie"
         },
         {
@@ -274981,7 +274978,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.496,
-          "vote_count": 11053,
+          "vote_count": 11054,
           "media_type": "movie"
         },
         {
@@ -280530,7 +280527,7 @@
           "release_date": "1990-02-09",
           "softcore": false,
           "video": false,
-          "vote_average": 6.0,
+          "vote_average": 5.987,
           "vote_count": 727,
           "media_type": "movie"
         },
@@ -286770,29 +286767,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/uIr5fz3P5VkdP16Gk612AVqRxYZ.jpg",
-          "genre_ids": [
-            10765,
-            10764
-          ],
-          "id": 247603,
-          "name": "Tales of the Misfits",
-          "original_language": "en",
-          "original_name": "Tales of the Misfits",
-          "overview": "Welcome to the new Viva La Dirt League D&D campaign \"Tales of the Misfits\". We are excited to introduce, Britt, Ellie, Phoenix, and Rhiannon as they set out to explore some familiar, new, and spooky sides to Azerim.",
-          "popularity": 2.5015,
-          "poster_path": "/K3yD13m2kOt2JaHIFM10Ku28YJ.jpg",
-          "first_air_date": "2024-02-27",
-          "softcore": false,
-          "vote_average": 8.0,
-          "vote_count": 1,
-          "media_type": "tv",
-          "origin_country": [
-            "NZ"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/cs4M8gdk2iV0lTqyAVATv0k9B51.jpg",
           "genre_ids": [],
           "id": 109202,
@@ -286831,6 +286805,29 @@
           "media_type": "tv",
           "origin_country": [
             "TR"
+          ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/uIr5fz3P5VkdP16Gk612AVqRxYZ.jpg",
+          "genre_ids": [
+            10765,
+            10764
+          ],
+          "id": 247603,
+          "name": "Tales of the Misfits",
+          "original_language": "en",
+          "original_name": "Tales of the Misfits",
+          "overview": "Welcome to the new Viva La Dirt League D&D campaign \"Tales of the Misfits\". We are excited to introduce, Britt, Ellie, Phoenix, and Rhiannon as they set out to explore some familiar, new, and spooky sides to Azerim.",
+          "popularity": 2.5015,
+          "poster_path": "/K3yD13m2kOt2JaHIFM10Ku28YJ.jpg",
+          "first_air_date": "2024-02-27",
+          "softcore": false,
+          "vote_average": 8.0,
+          "vote_count": 1,
+          "media_type": "tv",
+          "origin_country": [
+            "NZ"
           ]
         },
         {
@@ -287068,26 +287065,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/kEhavU8t3wLxCI5eEAUXeclLnE1.jpg",
-          "genre_ids": [
-            10402
-          ],
-          "id": 595498,
-          "title": "The Misfits Minneapolis 1997",
-          "original_language": "fr",
-          "original_title": "The Misfits Minneapolis 1997",
-          "overview": "",
-          "popularity": 0.1238,
-          "poster_path": "/uhsePApZaYuvod7JDSfTPgA3krb.jpg",
-          "release_date": "1997-09-11",
-          "softcore": false,
-          "video": false,
-          "vote_average": 8.0,
-          "vote_count": 1,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
           "backdrop_path": null,
           "genre_ids": [
             10751,
@@ -287108,6 +287085,26 @@
           "origin_country": [
             "VN"
           ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/kEhavU8t3wLxCI5eEAUXeclLnE1.jpg",
+          "genre_ids": [
+            10402
+          ],
+          "id": 595498,
+          "title": "The Misfits Minneapolis 1997",
+          "original_language": "fr",
+          "original_title": "The Misfits Minneapolis 1997",
+          "overview": "",
+          "popularity": 0.1238,
+          "poster_path": "/uhsePApZaYuvod7JDSfTPgA3krb.jpg",
+          "release_date": "1997-09-11",
+          "softcore": false,
+          "video": false,
+          "vote_average": 8.0,
+          "vote_count": 1,
+          "media_type": "movie"
         },
         {
           "adult": false,
@@ -300865,8 +300862,8 @@
           "release_date": "2026-08-06",
           "softcore": false,
           "video": false,
-          "vote_average": 6.497,
-          "vote_count": 339,
+          "vote_average": 6.499,
+          "vote_count": 340,
           "media_type": "movie"
         },
         {
@@ -303448,7 +303445,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.094,
-          "vote_count": 8491,
+          "vote_count": 8492,
           "media_type": "movie"
         }
       ],
@@ -303563,29 +303560,6 @@
       "results": [
         {
           "adult": false,
-          "backdrop_path": "/2y2TbzeKZHYqTN5gb4nBv9dKk1f.jpg",
-          "genre_ids": [
-            10759,
-            18
-          ],
-          "id": 73375,
-          "name": "Jack Ryan",
-          "original_language": "en",
-          "original_name": "Tom Clancy's Jack Ryan",
-          "overview": "Jack Ryan es una serie de acción y política americana, basada en los personajes y el mundo del espionaje internacional, creados por el escritor Tom Clancy. La historia sigue al analista de la CIA, Jack Ryan, mientras es forzado a abandonar el monótono pero seguro papeleo de escritorio y ser lanzado a los riesgosos trabajos de campo, después de tropezarse con una sospechosa serie de transferencias bancarias que lo obligarán a tomar parte en un mortal juego del gato y el ratón. Esta misión lo llevará a diferentes lugares de Europa y del medio Este, tratando de capturar a un poderoso miembro del estado islámico llamado Suleiman. La tensión aumenta a medida que la organización terrorista se prepara para realizar un ataque masivo a gran escala en los Estados Unidos y todos sus países aliados, por lo que Jack deberá de realizar los actos más extremos para tratar de impedirlo. Ademas de esta historia principal, seremos testigo de una trama secundaria en la cual podemos ver los motivos y las aspiraciones que llevaron a Jack a buscar un puesto en la CIA, ademas de fragmentos de su pasado que sirvieron para forjar su carácter.",
-          "popularity": 30.9455,
-          "poster_path": "/1Wz730VjE6Yee9ywb5ReXXe1GBZ.jpg",
-          "first_air_date": "2018-08-30",
-          "softcore": false,
-          "vote_average": 7.665,
-          "vote_count": 1978,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/CrVAqxtdmvelqVcj8pVeQg7wNV.jpg",
           "genre_ids": [
             10765,
@@ -303603,6 +303577,29 @@
           "softcore": false,
           "vote_average": 8.414,
           "vote_count": 966,
+          "media_type": "tv",
+          "origin_country": [
+            "US"
+          ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/2y2TbzeKZHYqTN5gb4nBv9dKk1f.jpg",
+          "genre_ids": [
+            10759,
+            18
+          ],
+          "id": 73375,
+          "name": "Jack Ryan",
+          "original_language": "en",
+          "original_name": "Tom Clancy's Jack Ryan",
+          "overview": "Jack Ryan es una serie de acción y política americana, basada en los personajes y el mundo del espionaje internacional, creados por el escritor Tom Clancy. La historia sigue al analista de la CIA, Jack Ryan, mientras es forzado a abandonar el monótono pero seguro papeleo de escritorio y ser lanzado a los riesgosos trabajos de campo, después de tropezarse con una sospechosa serie de transferencias bancarias que lo obligarán a tomar parte en un mortal juego del gato y el ratón. Esta misión lo llevará a diferentes lugares de Europa y del medio Este, tratando de capturar a un poderoso miembro del estado islámico llamado Suleiman. La tensión aumenta a medida que la organización terrorista se prepara para realizar un ataque masivo a gran escala en los Estados Unidos y todos sus países aliados, por lo que Jack deberá de realizar los actos más extremos para tratar de impedirlo. Ademas de esta historia principal, seremos testigo de una trama secundaria en la cual podemos ver los motivos y las aspiraciones que llevaron a Jack a buscar un puesto en la CIA, ademas de fragmentos de su pasado que sirvieron para forjar su carácter.",
+          "popularity": 30.9455,
+          "poster_path": "/1Wz730VjE6Yee9ywb5ReXXe1GBZ.jpg",
+          "first_air_date": "2018-08-30",
+          "softcore": false,
+          "vote_average": 7.7,
+          "vote_count": 1978,
           "media_type": "tv",
           "origin_country": [
             "US"
@@ -303655,29 +303652,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": "/mk5v1HA0MUPahLyTHQovetCSN5I.jpg",
-          "genre_ids": [
-            16,
-            18
-          ],
-          "id": 35868,
-          "name": "Black Jack 21",
-          "original_language": "ja",
-          "original_name": "ブラック・ジャック",
-          "overview": "Black Jack intenta averiguar la conspiración, de por qué estuvo involucrado en el accidente del campo de bombas que mató a su madre, mientras descubre secretos de Organización y Proyecto \"Noir\", en el que estuvieron involucrados su padre y otros médicos famosos.",
-          "popularity": 30.1914,
-          "poster_path": "/lZKbi7Q2AimoJ7Ncpq3oituxjOB.jpg",
-          "first_air_date": "2004-10-11",
-          "softcore": false,
-          "vote_average": 8.5,
-          "vote_count": 8,
-          "media_type": "tv",
-          "origin_country": [
-            "JP"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/iwvP8XVpYVmJ3xfF9xdBi5uAOWl.jpg",
           "genre_ids": [
             80,
@@ -303719,6 +303693,29 @@
           "media_type": "tv",
           "origin_country": [
             "US"
+          ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/mk5v1HA0MUPahLyTHQovetCSN5I.jpg",
+          "genre_ids": [
+            16,
+            18
+          ],
+          "id": 35868,
+          "name": "Black Jack 21",
+          "original_language": "ja",
+          "original_name": "ブラック・ジャック",
+          "overview": "Black Jack intenta averiguar la conspiración, de por qué estuvo involucrado en el accidente del campo de bombas que mató a su madre, mientras descubre secretos de Organización y Proyecto \"Noir\", en el que estuvieron involucrados su padre y otros médicos famosos.",
+          "popularity": 30.1914,
+          "poster_path": "/lZKbi7Q2AimoJ7Ncpq3oituxjOB.jpg",
+          "first_air_date": "2004-10-11",
+          "softcore": false,
+          "vote_average": 8.5,
+          "vote_count": 8,
+          "media_type": "tv",
+          "origin_country": [
+            "JP"
           ]
         },
         {
@@ -303875,8 +303872,8 @@
           "release_date": "1998-11-15",
           "softcore": false,
           "video": false,
-          "vote_average": 6.025,
-          "vote_count": 1278,
+          "vote_average": 6.022,
+          "vote_count": 1279,
           "media_type": "movie"
         },
         {
@@ -303898,7 +303895,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.858,
-          "vote_count": 11092,
+          "vote_count": 11096,
           "media_type": "movie"
         },
         {
@@ -304982,26 +304979,6 @@
         {
           "adult": false,
           "backdrop_path": null,
-          "genre_ids": [
-            99
-          ],
-          "id": 703437,
-          "title": "Air Force One: The Planes and the Presidents",
-          "original_language": "en",
-          "original_title": "Air Force One: The Planes and the Presidents",
-          "overview": "Several important historical events occurred on the planes with call sign Air Force One. These events are described within the backdrop of the evolution of the presidents' airplanes.",
-          "popularity": 0.6008,
-          "poster_path": "/t2PfRziEuso2LUdiOTtpDY3Qp65.jpg",
-          "release_date": "1991-01-01",
-          "softcore": false,
-          "video": false,
-          "vote_average": 8.0,
-          "vote_count": 1,
-          "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": null,
           "genre_ids": [],
           "id": 206113,
           "name": "National Geographic - Air Force One",
@@ -305018,6 +304995,26 @@
           "origin_country": [
             "US"
           ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [
+            99
+          ],
+          "id": 703437,
+          "title": "Air Force One: The Planes and the Presidents",
+          "original_language": "en",
+          "original_title": "Air Force One: The Planes and the Presidents",
+          "overview": "Several important historical events occurred on the planes with call sign Air Force One. These events are described within the backdrop of the evolution of the presidents' airplanes.",
+          "popularity": 0.6008,
+          "poster_path": "/t2PfRziEuso2LUdiOTtpDY3Qp65.jpg",
+          "release_date": "1991-01-01",
+          "softcore": false,
+          "video": false,
+          "vote_average": 8.0,
+          "vote_count": 1,
+          "media_type": "movie"
         },
         {
           "adult": false,
@@ -305183,17 +305180,15 @@
         {
           "adult": false,
           "backdrop_path": null,
-          "genre_ids": [
-            99
-          ],
-          "id": 1614953,
-          "title": "Air Force One, Maison Blanche : la techno des symboles du pouvoir américain",
-          "original_language": "fr",
-          "original_title": "Air Force One, Maison Blanche : la techno des symboles du pouvoir américain",
-          "overview": "",
-          "popularity": 0.1078,
-          "poster_path": "/zhChIikmNEhATMKMEht2zkkai5O.jpg",
-          "release_date": "2026-01-12",
+          "genre_ids": [],
+          "id": 388954,
+          "title": "Battle For The Skies The Definitive History Of The Royal Air Force Part 1",
+          "original_language": "en",
+          "original_title": "Battle For The Skies The Definitive History Of The Royal Air Force Part 1",
+          "overview": "The Royal Air Force (RAF) is among the most gloried air forces in the history of air combat, and the oldest independent air force in the world. Made with the full support\r and cooperation of the Royal Air Force, Battle for the Skies is the definitive film history of the RAF from the early days of the Air Battalion and the Royal Flying Corps right up\r to its role in the Afghanistan and Iraqi wars. This 90th anniversary edition is one of the most detailed and visually compelling aviation series ever made.",
+          "popularity": 0.1197,
+          "poster_path": null,
+          "release_date": "2011-01-01",
           "softcore": false,
           "video": false,
           "vote_average": 0.0,
@@ -315423,7 +315418,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.89,
-          "vote_count": 20913,
+          "vote_count": 20915,
           "media_type": "movie"
         },
         {
@@ -318686,26 +318681,6 @@
         },
         {
           "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [],
-          "id": 194974,
-          "name": "The Jackal: Tutto Sanremo ma dura meno",
-          "original_language": "it",
-          "original_name": "The Jackal: Tutto Sanremo ma dura meno",
-          "overview": "",
-          "popularity": 0.0258,
-          "poster_path": null,
-          "first_air_date": "2021-02-24",
-          "softcore": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "tv",
-          "origin_country": [
-            "IT"
-          ]
-        },
-        {
-          "adult": false,
           "backdrop_path": "/3hM1JktXLkiXBgiOSQdX0JKXZZw.jpg",
           "genre_ids": [
             35
@@ -318723,6 +318698,26 @@
           "vote_average": 7.0,
           "vote_count": 10,
           "media_type": "movie"
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [],
+          "id": 194974,
+          "name": "The Jackal: Tutto Sanremo ma dura meno",
+          "original_language": "it",
+          "original_name": "The Jackal: Tutto Sanremo ma dura meno",
+          "overview": "",
+          "popularity": 0.0258,
+          "poster_path": null,
+          "first_air_date": "2021-02-24",
+          "softcore": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "tv",
+          "origin_country": [
+            "IT"
+          ]
         },
         {
           "adult": false,
@@ -320785,8 +320780,8 @@
           "release_date": "2010-03-18",
           "softcore": false,
           "video": false,
-          "vote_average": 7.9,
-          "vote_count": 15104,
+          "vote_average": 7.869,
+          "vote_count": 15106,
           "media_type": "movie"
         },
         {
@@ -320810,7 +320805,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.7,
-          "vote_count": 10932,
+          "vote_count": 10933,
           "media_type": "movie"
         },
         {
@@ -321066,7 +321061,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 7.332,
-          "vote_count": 14119,
+          "vote_count": 14120,
           "media_type": "movie"
         },
         {
@@ -322285,7 +322280,7 @@
           "release_date": "2025-07-24",
           "softcore": false,
           "video": false,
-          "vote_average": 7.6,
+          "vote_average": 7.575,
           "vote_count": 1001,
           "media_type": "movie"
         }
@@ -322590,8 +322585,8 @@
           "release_date": "2021-07-08",
           "softcore": false,
           "video": false,
-          "vote_average": 6.593,
-          "vote_count": 4372,
+          "vote_average": 6.592,
+          "vote_count": 4373,
           "media_type": "movie"
         }
       ],
@@ -329151,6 +329146,26 @@
         {
           "adult": false,
           "backdrop_path": null,
+          "genre_ids": [],
+          "id": 247505,
+          "name": "Behind the Music: Remastered",
+          "original_language": "en",
+          "original_name": "Behind the Music: Remastered",
+          "overview": "",
+          "popularity": 0.8244,
+          "poster_path": "/nK7njR2Yj4ZTqkoIyP4f261Nb46.jpg",
+          "first_air_date": "2010-02-13",
+          "softcore": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "tv",
+          "origin_country": [
+            "US"
+          ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
           "genre_ids": [
             18,
             10770
@@ -329168,26 +329183,6 @@
           "vote_average": 5.0,
           "vote_count": 6,
           "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [],
-          "id": 247505,
-          "name": "Behind the Music: Remastered",
-          "original_language": "en",
-          "original_name": "Behind the Music: Remastered",
-          "overview": "",
-          "popularity": 0.8244,
-          "poster_path": "/nK7njR2Yj4ZTqkoIyP4f261Nb46.jpg",
-          "first_air_date": "2010-02-13",
-          "softcore": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
         },
         {
           "adult": false,
@@ -329331,6 +329326,46 @@
         },
         {
           "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [],
+          "id": 239241,
+          "name": "Metallica: Behind the Music",
+          "original_language": "en",
+          "original_name": "Metallica: Behind the Music",
+          "overview": "",
+          "popularity": 0.0366,
+          "poster_path": "/7ZQUF54FMWcEmmsmfBP5vgzZ2J5.jpg",
+          "first_air_date": "",
+          "softcore": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "tv",
+          "origin_country": [
+            "US"
+          ]
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [],
+          "id": 197269,
+          "name": "Behind The Music: Heart",
+          "original_language": "en",
+          "original_name": "Behind The Music: Heart",
+          "overview": "",
+          "popularity": 0.0416,
+          "poster_path": "/qb5nHSeG47lfRUYqlth35gdLXlr.jpg",
+          "first_air_date": "",
+          "softcore": false,
+          "vote_average": 0.0,
+          "vote_count": 0,
+          "media_type": "tv",
+          "origin_country": [
+            "US"
+          ]
+        },
+        {
+          "adult": false,
           "backdrop_path": "/tzdYPdSWv4rQrrqHmNEBCZG7Zl8.jpg",
           "genre_ids": [
             99,
@@ -329460,46 +329495,6 @@
           "vote_average": 0.0,
           "vote_count": 0,
           "media_type": "movie"
-        },
-        {
-          "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [],
-          "id": 239241,
-          "name": "Metallica: Behind the Music",
-          "original_language": "en",
-          "original_name": "Metallica: Behind the Music",
-          "overview": "",
-          "popularity": 0.0366,
-          "poster_path": "/7ZQUF54FMWcEmmsmfBP5vgzZ2J5.jpg",
-          "first_air_date": "",
-          "softcore": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
-        },
-        {
-          "adult": false,
-          "backdrop_path": null,
-          "genre_ids": [],
-          "id": 197269,
-          "name": "Behind The Music: Heart",
-          "original_language": "en",
-          "original_name": "Behind The Music: Heart",
-          "overview": "",
-          "popularity": 0.0416,
-          "poster_path": "/qb5nHSeG47lfRUYqlth35gdLXlr.jpg",
-          "first_air_date": "",
-          "softcore": false,
-          "vote_average": 0.0,
-          "vote_count": 0,
-          "media_type": "tv",
-          "origin_country": [
-            "US"
-          ]
         }
       ],
       "total_pages": 3,
@@ -337163,8 +337158,8 @@
           "release_date": "2011-07-29",
           "softcore": false,
           "video": false,
-          "vote_average": 5.754,
-          "vote_count": 4163,
+          "vote_average": 5.753,
+          "vote_count": 4164,
           "media_type": "movie"
         },
         {
@@ -337187,7 +337182,7 @@
           "softcore": false,
           "video": false,
           "vote_average": 5.745,
-          "vote_count": 2454,
+          "vote_count": 2455,
           "media_type": "movie"
         },
         {
@@ -337210,8 +337205,8 @@
           "release_date": "2017-03-23",
           "softcore": false,
           "video": false,
-          "vote_average": 6.4,
-          "vote_count": 1617,
+          "vote_average": 6.361,
+          "vote_count": 1618,
           "media_type": "movie"
         },
         {
