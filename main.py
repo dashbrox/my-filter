@@ -132,7 +132,7 @@ NEW_DISPLAY_MARKER = " ᴺᵉʷ"
 DOWNLOAD_TIMEOUT = (20, 120)
 API_TIMEOUT = (5, 10)
 MAX_RETRIES = 2
-USER_AGENT = "xmltv-title-normalizer/3.1-Universal"
+USER_AGENT = "xmltv-title-normalizer/3.2-Universal"
 
 # TTL de negativos (404 de TMDB), revalidación diaria del mapa de temporada
 # y cortacircuitos tras N fallos transitorios consecutivos.
@@ -161,6 +161,9 @@ SPANISH_MINOR_WORDS = {
     "y", "e", "o", "u", "ni", "pero", "mas",
     "el", "la", "los", "las", "lo",
     "un", "una", "unos", "unas",
+    # Posesivos/determinantes breves que el criterio editorial mantiene
+    # en minúscula dentro del título (nunca en primera/última posición).
+    "tu", "tus", "su", "sus", "mi", "mis",
     "vs", "v"
 }
 
@@ -202,6 +205,8 @@ KNOWN_ACRONYMS |= {
     "NASCAR", "MLS", "AEW", "PBR", "UEFA", "FIFA",
     "EST", "EDT", "CST", "CDT", "MST", "MDT", "PST", "PDT",
     "CEO", "CFO", "COO", "NGO", "MVP", "POV", "GDP", "EU",
+    # Siglas y abreviaturas detectadas en la guía (especialmente TSN/deportes).
+    "IIHF", "CFP", "PWHL", "TNF", "SC", "FC", "KSA", "UAE",
 }
 KNOWN_ACRONYMS_LOWER = {a.lower() for a in KNOWN_ACRONYMS}
 
@@ -759,9 +764,17 @@ def _smart_title_case_segment(text, use_spanish=False, force_all=False, is_final
                 capitalize_next = False
                 prev_word_low = low
                 continue
-            # (3) estilizados oficiales en TODO-MAYÚSCULAS: 'MOTOGP' -> 'MotoGP'
-            if token.isupper() and low in STYLIZED_TOKENS:
+            # (3) grafías estilizadas oficiales: se protegen en cualquier casing
+            # de entrada ('MOTOGP', 'Motogp' y 'MotoGP' -> 'MotoGP').
+            if low in STYLIZED_TOKENS:
                 result.append(STYLIZED_TOKENS[low])
+                capitalize_next = False
+                prev_word_low = low
+                continue
+            # (3b) siglas conocidas también cuando llegan en Title Case
+            # ('Iihf', 'Pwhl', 'Cfp' -> 'IIHF', 'PWHL', 'CFP').
+            if low in KNOWN_ACRONYMS_LOWER and token[0].isupper():
+                result.append(low.upper())
                 capitalize_next = False
                 prev_word_low = low
                 continue
@@ -1093,9 +1106,20 @@ def text_similarity(a, b):
 TITLE_CASE_OVERRIDES = {
     normalize_text("DTF St. Louis"): "DTF St. Louis",
     normalize_text("M3GAN 2.0"): "M3GAN 2.0",
-    # Títulos estilizados legítimos que smart_title_case recapitalizaría mal
-    # ('M3GAN' -> 'M3gan') porque TODO-MAYÚSCULAS ya no se conserva a ciegas:
+    # Títulos estilizados legítimos que smart_title_case recapitalizaría mal.
     normalize_text("M3GAN"): "M3GAN",
+    # LA es aquí la abreviatura de Los Ángeles, no el artículo español.
+    normalize_text("Today in La @ 6am"): "Today in LA @ 6am",
+}
+
+# Correcciones ortográficas conservadoras: solo títulos completos cuya
+# errata fue observada en la guía adjunta. No se aplica autocorrección
+# aproximada a nombres propios ni a títulos desconocidos.
+TITLE_TEXT_CORRECTIONS = {
+    normalize_text("El Demonio entre Nosostros"): "El Demonio entre Nosotros",
+    normalize_text("Enfocados en el Futbol Mexicano"): "Enfocados en el Fútbol Mexicano",
+    normalize_text("México el Recuento del Año en el Futbol Mexicano"):
+        "México el Recuento del Año en el Fútbol Mexicano",
 }
 
 def strip_accents(text):
@@ -2074,6 +2098,42 @@ def apply_title_case_overrides(title):
     key = normalize_text(title)
     return TITLE_CASE_OVERRIDES.get(key, title)
 
+def apply_known_brand_casing(title):
+    """Restaura grafías de marcas conocidas tras la capitalización genérica."""
+    if not title:
+        return title
+    # Nombre oficial del patrocinador del Peach Bowl.
+    title = re.sub(r"\bchick[\s-]*fil[\s-]*a\b", "Chick-fil-A", title, flags=re.IGNORECASE)
+    # Identificador de señal: FOX 5, no Fox 5.
+    title = re.sub(r"\bfox(?=\s+\d)", "FOX", title, flags=re.IGNORECASE)
+    return title
+
+def apply_title_text_corrections(title):
+    """Aplica únicamente correcciones ortográficas completas y verificadas."""
+    if not title:
+        return title
+    return TITLE_TEXT_CORRECTIONS.get(normalize_text(title), title)
+
+def normalize_editorial_title(title, use_spanish=False, clean_spacing=True):
+    """Aplica el Title Case editorial también a títulos ya medio capitalizados.
+
+    force_all=False conserva grafías internas deliberadas (iCarly, eBay,
+    McEnroe); las palabras normales se vuelven a evaluar siempre, de modo que
+    'Un amigo abominable' y 'La Noche De La...' no dependan del proveedor.
+    """
+    if not title:
+        return title
+    title = smart_title_case(
+        title, use_spanish=use_spanish, force_all=False,
+        clean_spacing=clean_spacing
+    )
+    title = fix_unit_start_caps(title)
+    title = apply_title_case_overrides(title)
+    title = apply_known_brand_casing(title)
+    title = fix_literary_casing(title, use_spanish=use_spanish)
+    title = apply_title_text_corrections(title)
+    return title
+
 def is_ambiguous_title(title):
     tokens = [t for t in normalize_text(title).split() if len(t) > 2]
     return len(tokens) <= 2
@@ -2246,24 +2306,17 @@ def process_programme(elem, start_time_str, prefer_latam=False,
         preferred_subtitle = raw_subtitle or None
         preferred_desc = raw_desc or None
 
-    # --- CAPITALIZACIÓN FINAL ---
+    # --- CAPITALIZACIÓN EDITORIAL FINAL ---
     use_spanish = prefer_latam or xml_has_spanish_title
-
-    if tmdb_data or tvmaze_data:
-        # el título de TMDB/TVMaze es el nombre aprobado: se respeta tal
-        # cual salvo que venga roto (todo mayúsculas o todo minúsculas)
-        if final_title and (final_title.isupper() or final_title.islower()):
-            final_title = smart_title_case(final_title, use_spanish=use_spanish,
-                                           force_all=True, clean_spacing=False)
-    else:
-        # Título original: limpiar espacios y capitalizar completamente
-        final_title = smart_title_case(final_title, use_spanish=use_spanish, force_all=True, clean_spacing=True)
-
-    final_title = fix_unit_start_caps(final_title)
-
-    final_title = apply_title_case_overrides(final_title)
-
-    final_title = fix_literary_casing(final_title, use_spanish=use_spanish)
+    # Se normalizan TODOS los títulos, incluso los que llegan con mezcla de
+    # mayúsculas/minúsculas. El modo no-forzado conserva grafías internas
+    # legítimas (iCarly, eBay, McEnroe) sin dejar intactas palabras funcionales
+    # mal capitalizadas.
+    final_title = normalize_editorial_title(
+        final_title,
+        use_spanish=use_spanish,
+        clean_spacing=not bool(tmdb_data or tvmaze_data),
+    )
 
     # metadatos del registro canónico transversal
     meta = {
@@ -2271,10 +2324,14 @@ def process_programme(elem, start_time_str, prefer_latam=False,
         "base": final_title,
         "base_norm": normalize_text(final_title),
         "se_display": None,
-        "bucket": "latam" if prefer_latam else "eng",
+        # La identidad canónica es transversal: el idioma/fuente solo sirve
+        # para elegir el título preferido, no para crear registros separados.
+        "bucket": "latam" if prefer_latam else "eng",  # compatibilidad/debug
+        "locale_priority": 0 if (prefer_latam or xml_has_spanish_title) else 1,
         "year": final_year,
+        "se_key": final_se or None,
         "has_new": bool(has_new),
-        "alias_norms": set(),
+        "alias_norms": {normalize_text(final_title)} if final_title else set(),
     }
     if tmdb_data:
         meta["match_key"] = f"{tmdb_data.get('type')}:{tmdb_data.get('id')}"
@@ -2305,9 +2362,9 @@ def process_programme(elem, start_time_str, prefer_latam=False,
 # =========================
 # REGISTRO CANÓNICO TRANSVERSAL
 # =========================
-# El nombre aprobado reina: una misma obra muestra UN solo título por
-# idioma (unificación por id, adopción solo con alias EXACTO y canónico
-# único, y una sola forma de casing por literal).
+# El nombre aprobado reina: una misma obra muestra UN solo título en toda
+# la guía, sin separar por idioma/mercado. La adopción exige alias EXACTO y
+# una única identidad; sin ID verificable solo se armoniza el casing literal.
 
 def _update_only_title_text(elem, new_title):
     """Reescribe el texto del <title> conservando sus atributos (lang)."""
@@ -2318,91 +2375,157 @@ def _update_only_title_text(elem, new_title):
 
 
 def apply_canonical_registry(pairs):
-    """Aplica el registro canónico a [(elem, meta), ...].
-    Devuelve (lista_final_sin_duplicados_post_unificacion, stats)."""
+    """Unifica títulos a escala global para [(elem, meta), ...].
+
+    Prioridad de identidad:
+      1) ID estable de TMDB/TVMaze, sin partición por idioma/mercado.
+      2) Alias textual EXACTO solo cuando conduce a una única identidad.
+      3) Si no hay identidad verificable, únicamente unifica el casing de
+         literales equivalentes tras normalize_text; no adivina traducciones.
+
+    Para una misma obra, un título español/LATAM validado prevalece sobre el
+    inglés si ambos están disponibles. Si no existe, se conserva el mejor
+    título de los registros restantes mediante mayoría determinista.
+    """
     metas = [m for _, m in pairs]
 
-    # --- 1) título canónico por obra (mayoría; empate -> lexicográfico) ---
+    def locale_rank(meta):
+        try:
+            return int(meta.get("locale_priority", 1))
+        except (TypeError, ValueError):
+            return 1
+
+    def choose_preferred(counter):
+        """counter[(priority, display)] = occurrences -> one deterministic title."""
+        if not counter:
+            return None
+        best_priority = min(priority for priority, _ in counter)
+        title_counts = Counter()
+        for (priority, display), amount in counter.items():
+            if priority == best_priority:
+                title_counts[display] += amount
+        return sorted(title_counts.items(), key=lambda item: (-item[1], item[0]))[0][0]
+
+    # --- 1) Un único título canónico por ID, en TODOS los mercados ---
     counts = defaultdict(Counter)
     for m in metas:
-        if m.get("match_key"):
-            counts[(m["bucket"], m["match_key"])][m["base"]] += 1
-    canon = {
-        k: sorted(c.items(), key=lambda x: (-x[1], x[0]))[0][0]
-        for k, c in counts.items()
-    }
+        match_key = m.get("match_key")
+        base = (m.get("base") or "").strip()
+        if match_key and base:
+            counts[match_key][(locale_rank(m), base)] += 1
 
-    # --- 2) índice de alias: norm -> bucket -> {título canónico: apariciones}
-    #     (se indexa el título CANÓNICO, no el de la fila, para que la
-    #      adopción apunte siempre al nombre aprobado de la obra) ---
-    alias_index = defaultdict(lambda: defaultdict(Counter))
+    canon = {match_key: choose_preferred(counter)
+             for match_key, counter in counts.items()}
+
+    # --- 2) Índice de alias exacto -> conjunto de IDs (no de títulos) ---
+    # Si un mismo alias pertenece a dos películas distintas, no se adopta.
+    alias_index = defaultdict(set)
     for m in metas:
-        if m.get("match_key"):
-            canonical_display = canon[(m["bucket"], m["match_key"])]
-            for an in m.get("alias_norms") or ():
-                if an:
-                    alias_index[an][m["bucket"]][canonical_display] += 1
+        match_key = m.get("match_key")
+        if not match_key:
+            continue
+        for alias in m.get("alias_norms") or ():
+            if alias:
+                alias_index[alias].add(match_key)
+        base_norm = m.get("base_norm") or normalize_text(m.get("base") or "")
+        if base_norm:
+            alias_index[base_norm].add(match_key)
 
-    # --- 3) adopción para no-matcheados (alias exacto + canónico único) ---
+    # --- 3) Adopción de títulos sin match, solo si el alias apunta a un ID único ---
     adopt = {}
-    for i, m in enumerate(metas):
-        if m.get("match_key") or not m.get("base_norm"):
-            continue
-        ctr = alias_index.get(m["base_norm"], {}).get(m["bucket"])
-        if not ctr:
-            continue
-        distinct = set(ctr)
-        if len(distinct) == 1:
-            adopt[i] = next(iter(distinct))
-
-    # --- 4) una forma global por literal: el mismo normalize_text se
-    #     escribe IGUAL en toda la guía; el ganador solo cambia el
-    #     casing de esa misma literal (formas aprobadas > mayoría >
-    #     orden lexicográfico) ---
-    eff_base = {}                      # idx -> base efectiva tras pasos 1-3
-    form_total = defaultdict(Counter)  # norm -> form -> apariciones
-    form_approved = defaultdict(set)   # norm -> formas aprobadas (canon/adopción)
+    adopt_ids = {}
     for i, m in enumerate(metas):
         if m.get("match_key"):
-            eff = canon.get((m["bucket"], m["match_key"]))
-        elif i in adopt:
-            eff = adopt[i]
-        else:
-            eff = None
-        if not eff:
-            eff = m.get("base") or ""
-        eff_base[i] = eff
-        n = normalize_text(eff)
-        if not n:
             continue
-        form_total[n][eff] += 1
-        if m.get("match_key") or i in adopt:
-            form_approved[n].add(eff)
-    form_target = {}
-    for n, ctr in form_total.items():
-        if len(ctr) <= 1:
+        base_norm = m.get("base_norm") or normalize_text(m.get("base") or "")
+        if not base_norm:
             continue
-        approved_here = {f for f in ctr if f in form_approved.get(n, ())}
-        pool = approved_here or set(ctr)
-        form_target[n] = sorted(pool, key=lambda f: (-ctr[f], f))[0]
+        candidate_ids = alias_index.get(base_norm, set())
+        if len(candidate_ids) == 1:
+            only_id = next(iter(candidate_ids))
+            if canon.get(only_id):
+                adopt[i] = canon[only_id]
+                adopt_ids[i] = only_id
 
-    # --- 5) aplicar reescrituras ---
+    def episode_identity(index, meta):
+        if meta.get("match_key"):
+            return ("id", meta.get("match_key"))
+        if index in adopt_ids:
+            return ("id", adopt_ids[index])
+        return ("title", meta.get("base_norm") or normalize_text(meta.get("base") or ""),
+                str(meta.get("year") or ""))
+
+    # --- 4) Unificar el formato del indicador de temporada/episodio ---
+    # La serie/obra y el S/E deben coincidir para compartir el mismo sufijo.
+    episode_formats = defaultdict(Counter)
+    for i, m in enumerate(metas):
+        se_key = m.get("se_key")
+        se_display = m.get("se_display")
+        if not se_key or not se_display:
+            continue
+        identity = episode_identity(i, m)
+        episode_formats[(identity, se_key)][(locale_rank(m), se_display)] += 1
+
+    canonical_episode_format = {
+        key: choose_preferred(counter)
+        for key, counter in episode_formats.items()
+    }
+    for i, m in enumerate(metas):
+        se_key = m.get("se_key")
+        if not se_key:
+            continue
+        identity = episode_identity(i, m)
+        chosen = canonical_episode_format.get((identity, se_key))
+        if chosen:
+            m["se_display"] = chosen
+
+    # --- 5) Una forma de casing por literal, también entre idiomas/fuentes ---
+    eff_base = {}
+    form_total = defaultdict(Counter)
+    form_approved = defaultdict(set)
+    for i, m in enumerate(metas):
+        if m.get("match_key"):
+            effective = canon.get(m.get("match_key"))
+        elif i in adopt:
+            effective = adopt[i]
+        else:
+            effective = None
+        if not effective:
+            effective = m.get("base") or ""
+        eff_base[i] = effective
+        norm = normalize_text(effective)
+        if not norm:
+            continue
+        form_total[norm][effective] += 1
+        if m.get("match_key") or i in adopt:
+            form_approved[norm].add(effective)
+
+    form_target = {}
+    for norm, counter in form_total.items():
+        if len(counter) <= 1:
+            continue
+        approved = {form for form in counter if form in form_approved.get(norm, set())}
+        pool = approved or set(counter)
+        form_target[norm] = sorted(pool, key=lambda form: (-counter[form], form))[0]
+
+    # --- 6) Reescrituras finales del título XMLTV ---
     stats = Counter()
     for i, (elem, m) in enumerate(pairs):
         if m.get("match_key"):
-            t123 = canon.get((m["bucket"], m["match_key"]))
+            target_by_identity = canon.get(m.get("match_key"))
         elif i in adopt:
-            t123 = adopt[i]
+            target_by_identity = adopt[i]
         else:
-            t123 = None
-        # la forma global del norm tiene la última palabra
-        target = t123
-        eff = t123 or eff_base.get(i) or m.get("base")
-        winner = form_target.get(normalize_text(eff)) if eff else None
-        if winner and winner != eff:
-            target = winner
-        if target and target != m["base"]:
-            if winner and winner != t123:
+            target_by_identity = None
+
+        effective = target_by_identity or eff_base.get(i) or m.get("base")
+        winner = form_target.get(normalize_text(effective)) if effective else None
+        target = winner or target_by_identity
+
+        # El sufijo se reconstruye desde los metadatos para que el formato
+        # canónico de episodio elegido arriba se aplique a todos los canales.
+        if target and target != m.get("base"):
+            if winner and winner != effective:
                 stats["forma_unificada"] += 1
             elif m.get("match_key"):
                 stats["unificados_por_obra"] += 1
@@ -2410,23 +2533,27 @@ def apply_canonical_registry(pairs):
                 stats["adopciones_sin_match"] += 1
             else:
                 stats["casing_unificado"] += 1
-            suffix = f" | {m['se_display']}" if m.get("se_display") else ""
-            marker = NEW_DISPLAY_MARKER if m.get("has_new") else ""
-            _update_only_title_text(elem, f"{target}{suffix}{marker}".strip())
             m["base"] = target
             m["base_norm"] = normalize_text(target)
 
-    # --- 6) re-dedup con los títulos ya unificados (contexto: SEÑAL) ---
+        display_base = target or m.get("base") or ""
+        suffix = f" | {m['se_display']}" if m.get("se_display") else ""
+        marker = NEW_DISPLAY_MARKER if m.get("has_new") else ""
+        display = f"{display_base}{suffix}{marker}".strip()
+        current = next((t.text or "" for t in elem.findall("title")), "")
+        if display and display != current:
+            _update_only_title_text(elem, display)
+            if suffix and m.get("se_display"):
+                stats["formato_episodio_unificado"] += 1
+
+    # --- 7) Rededuplicación en contexto de la misma señal tras unificar ---
     final_pairs = []
     seen = defaultdict(list)
     for elem, m in pairs:
         sig = channel_signal_key(elem.get("channel") or "")
         start = elem.get("start", "")
         stop = elem.get("stop", "")
-        title = ""
-        for t in elem.findall("title"):
-            title = (t.text or "").strip()
-            break
+        title = next(((t.text or "").strip() for t in elem.findall("title")), "")
         if is_duplicate_programme(sig, start, stop, title, seen):
             stats["dedup_post_canonico"] += 1
             continue
@@ -2434,6 +2561,7 @@ def apply_canonical_registry(pairs):
         stop_dt, _ = parse_datetime_from_xmltv(stop)
         seen[sig].append((start_dt, stop_dt, title, normalize_text(title), start, stop))
         final_pairs.append((elem, m))
+
     return final_pairs, stats
 
 # =========================
@@ -2621,7 +2749,7 @@ def download_xml(url, output_path):
                         f.write(chunk)
 
 def main():
-    print("Iniciando script enriquecido v3.1...", flush=True)
+    print("Iniciando script enriquecido v3.2...", flush=True)
     if not TMDB_API_KEY:
         print("AVISO: TMDB_API_KEY no configurada (export TMDB_API_KEY=...); "
               "la guia se genera SIN enriquecimiento TMDB.", flush=True)
