@@ -10,7 +10,7 @@ from difflib import SequenceMatcher
 from datetime import datetime, timedelta
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-from collections import defaultdict  # NUEVO: para almacenar por canal
+from collections import defaultdict, Counter  # NUEVO: defaultdict para almacenar por canal; Counter para el registro canónico
 
 # =========================
 # CONFIGURACIÓN
@@ -125,6 +125,9 @@ TMDB_API_KEY = os.getenv("TMDB_API_KEY", "").strip()
 
 FORCE_SEASON_EPISODE_IN_TITLE_ONLY = True
 REMOVE_SUBTITLE_ENTIRELY = False
+
+# Marcador 'nuevo' que se muestra al final del título
+NEW_DISPLAY_MARKER = " ᴺᵉʷ"
 
 DOWNLOAD_TIMEOUT = (20, 120)
 API_TIMEOUT = (5, 10)
@@ -293,6 +296,33 @@ def cache_get(key):
     return entry["data"]
 
 
+def cache_get_entry(key):
+    """CORRECCIÓN 15: devuelve la ENTRADA completa del caché (dict con 'ts'
+    y 'data') o None si no existe / está expirada.
+
+    Hace falta porque cache_get() devolvía None tanto para 'no está en
+    caché' como para 'está cacheado como null': el caché negativo estaba
+    MUERTO (las búsquedas vacías se re-pedían a la API por cada programa,
+    quemando cuota y alargando las corridas horas) y, a la inversa, los
+    fallos transitorios de red sí se cacheaban como null. Con esta
+    función los null cacheados se respetan y los fallos de red no se
+    guardan (cada llamador distingue ambos casos).
+    """
+    entry = api_cache.get(key)
+    if not isinstance(entry, dict):
+        return None
+    if "ts" not in entry or "data" not in entry:
+        return None
+    try:
+        if int(entry["ts"]) < (now_ts() - CACHE_MAX_AGE_SECONDS):
+            api_cache.pop(key, None)
+            return None
+    except Exception:
+        api_cache.pop(key, None)
+        return None
+    return entry
+
+
 def cache_set(key, data):
     api_cache[key] = {
         "ts": now_ts(),
@@ -372,6 +402,89 @@ def canonical_channel_id(ch_id):
     ch_id = normalize_mitv_channel_id(ch_id)
     ch_id = CHANNEL_ALIAS_MAP.get(ch_id, ch_id)
     return ch_id.lower()
+
+# =========================
+# CORRECCIÓN 19: IDENTIDAD DE SEÑAL (canal + región)
+# =========================
+#
+# Una 'señal' es una variante regional CONCRETA de un canal, identificada
+# por la tupla (país, red, calificador regional). Resuelve el error de
+# deduplicación por colisión/fragmentación de identidad entre señales:
+#
+#   - FRAGMENTACIÓN: la misma señal pedida con dos escrituras produce dos
+#     identidades ('ESPN.gt' vs 'gt#espn'; 'co.tnt' vs 'co#tnt'). Si dos
+#     fuentes traen cada escritura, la señal se lista DOS veces y sus
+#     parrillas se intercalan: el mismo programa aparece repetido a horas
+#     distintas (el bug reportado). Hoy channels.txt contiene 18 pares
+#     así ('ESPN.mx'+'mx#espn', 'AXN.gt'+'gt#axn'...).
+#   - RECUPERACIÓN: 13 señales solicitadas existen en las fuentes pero
+#     jamás llegaron a la guía porque la escritura del feed no coincidía
+#     EXACTAMENTE con la de channels.txt ('ESPN.gt' vs 'gt#espn',
+#     'HBOFamily.gt' vs 'gt#hbo-family', 'Sony.hn' vs 'hn#sony'...).
+#
+# Reglas anti-colisión (NUNCA se fusionan señales legítimas distintas):
+#   - El calificador regional es parte de la identidad: 'warnerchannel.us@
+#     mexico' != 'warnerchannel.us@south'; 'BBCOne.uk@LondonHD' es única.
+#   - El país es parte de la identidad: 'co#tnt' != 'tnt.us'.
+#   - '+' se conserva: 'ESPN+' != 'ESPN'. 'HD'/'SD' quedan en la red:
+#     'gt#amc' != 'gt#amc-hd' (el usuario mantiene ambos canales).
+#   - Prefijos de 2 letras que no son países no cuentan como país
+#     ('x#espn' no colisiona con 'mx#espn').
+#
+# El ID de SALIDA de la guía NO cambia: sigue siendo canonical_channel_id
+# del canal de la fuente (compatibilidad con playlists existentes). La
+# identidad solo gobierna el matching contra channels.txt, el bloqueo de
+# fuente y el contexto de deduplicación (siempre DENTRO de la misma
+# señal; las demás regiones jamás se tocan).
+
+SIGNAL_COUNTRY_CODES = {
+    "ar", "bo", "br", "ca", "cl", "co", "cr", "do", "ec", "sv", "gt",
+    "hn", "mx", "ni", "pa", "py", "pe", "uy", "ve", "us", "gb", "uk",
+    "es", "it", "de", "fr", "pt", "be", "nl", "au", "nz", "jp", "kr",
+    "in", "ru", "cn", "cz", "dk", "fi", "no", "se", "at", "ch", "ie",
+    "pl", "gr", "hu", "ro", "tr", "il", "za", "ae", "sa",
+}
+
+def channel_signal_key(ch_id):
+    """Identidad de señal: (país, red, calificador regional).
+
+    Normaliza a la MISMA clave todas las escrituras de una misma señal:
+      'mx#ESPN' == 'ESPN.mx' == 'mx.espn' -> ('mx', 'espn', '')
+      'gt#hbo-family' == 'HBOFamily.gt'   -> ('gt', 'hbofamily', '')
+      'BBCOne.uk@LondonHD'                -> ('uk', 'bbcone', 'londonhd')
+      'hbo-2--eastern-feed-hd/6313'       -> ('', 'hbo2easternfeedhd', '6313')
+    """
+    s = (ch_id or "").strip().lower()
+    if not s:
+        return ("", "", "")
+    # Prefijo de namespace 'xx:' (p.ej. 'uk:.tennis.channel.be')
+    m = re.match(r"^[a-z]{1,3}:(.+)$", s)
+    if m and "." in m.group(1):
+        s = m.group(1)
+    qualifier = ""
+    m = re.search(r"[@/]([^@/]+)$", s)
+    if m:
+        qualifier = m.group(1)
+        s = s[: m.start()]
+    country = ""
+    m = re.match(r"^([a-z]{2})#(.+)$", s)
+    if m and m.group(1) in SIGNAL_COUNTRY_CODES:
+        country = m.group(1)
+        network = m.group(2)
+    else:
+        network = s
+        m = re.match(r"^([a-z]{2})\.(.+)$", network)
+        if m and m.group(1) in SIGNAL_COUNTRY_CODES:
+            country = m.group(1)
+            network = m.group(2)
+        else:
+            m = re.search(r"\.([a-z]{2})$", network)
+            if m and m.group(1) in SIGNAL_COUNTRY_CODES:
+                country = m.group(1)
+                network = network[: m.start()]
+    # Núcleo de red: se eliminan separadores pero NO el '+' ni dígitos
+    network = re.sub(r"[\s\-_.,:#]+", "", network)
+    return (country, network, qualifier)
 
 # =========================
 # UTILS TEXTO Y SIMILITUD
@@ -705,6 +818,36 @@ def extract_year_from_image(elem):
                 pass
     return None
 
+def extract_year_from_date(elem):
+    """
+    CORRECCIÓN 7: lee el elemento <date> de XMLTV como evidencia de año.
+
+    Los feeds curados (iptv-epg US, tvpassport) sí lo traen; mi.tv NO lo
+    tiene (verificado: 0 elementos <date> en mx_mitv.xml), de modo que los
+    feeds latinos no cambian en absoluto. Caso real que esto repara: HBO.us
+    emite la SERIE nueva 'Harry Potter' (2026) pero epg-us-custom la titula
+    "Harry Potter and the Philosopher's Stone"; sin evidencia de año TMDB
+    matcheaba la película de 2001 (título idéntico, 17.469 puntos) y la guía
+    quedaba con 118 programas renombrados como la película. Con
+    <date>2026</date> la película queda vetada y la serie (id 224377,
+    primer episodio 2026-12-25) gana vía el patrón subtítulo (CORRECCIÓN 3).
+
+    IMPORTANTE (anti-falso-match): en SERIES el <date> suele ser el año de
+    la TEMPORADA, que puede diferir del estreno original por décadas
+    ('The Simpsons': <date>2026</date> vs premiered 1989). Por eso esta
+    señal se usa de forma SUAVE: veto duro SOLO para candidatos 'movie'
+    (donde <date> = año de estreno) y bono/malus para tv; nunca veta
+    candidatos tv ni se envía como filtro 'year' de la búsqueda.
+    """
+    for d in elem.findall("date"):
+        text = (d.text or "").strip()
+        m = re.fullmatch(r"(19\d{2}|20\d{2})(?:-\d{2}-\d{2})?", text)
+        if m:
+            y = int(m.group(1))
+            if 1920 <= y <= 2035:
+                return str(y)
+    return None
+
 def normalize_season_ep_from_numbers(season, episode):
     try:
         season_num = int(season)
@@ -719,8 +862,16 @@ def normalize_season_ep(text):
     patterns = [
         r"\bS\s*(\d+)\s*E\s*(\d+)\b",
         r"\bT\s*(\d+)\s*E\s*(\d+)\b",
-        r"\bTemporada\s*(\d+)\s*Episodio\s*(\d+)\b",
-        r"\bSeason\s*(\d+)\s*Episode\s*(\d+)\b",
+        # CORRECCIÓN 12: variantes con puntuación entre los números, que
+        # antes NO se reconocían y dejaban el S/E incrustado en el título
+        # base ('Parejas asesinas. Temporada 3. Episodio 09 | Temp. 3 Ep. 1'
+        # salía con la temporada duplicada y un S/E del xmltv-num que
+        # contradecía al del título).
+        r"\bTemporada\s*(\d+)\s*[.,;:]?\s*Episodio\s*(\d+)\b",
+        r"\bSeason\s*(\d+)\s*[.,;:]?\s*Episode\s*(\d+)\b",
+        r"\bTemp\.?\s*(\d+)\s*[.,;:]?\s*Ep\.?\s*(\d+)\b",
+        r"\bS\s*(\d+)\s*[.,]\s*E\s*(\d+)\b",
+        r"\bT\s*(\d+)\s*[.,]\s*E\s*(\d+)\b",
         r"\b(\d+)\s*x\s*(\d+)\b",
         r"\bS(\d{1,2})E(\d{1,2})\b",
         r"\bT(\d{1,2})E(\d{1,2})\b",
@@ -822,11 +973,16 @@ def strip_se_from_title(text):
         return ""
     out = " ".join(text.strip().split())
     patterns = [
-        r"\s+\|\s+S\d{1,2}\s*E\d{1,2}\s*$",
-        r"\s+\(S\d{1,2}\s*E\d{1,2}\)\s*$",
-        r"\s+S\d{1,2}\s*E\d{1,2}\s*$",
-        r"\s+-\s+S\d{1,2}\s*E\d{1,2}\s*$",
-        r"^\s*S\d{1,2}\s*E\d{1,2}\s*[-:]\s*",
+        r"\s+\|\s+S\d{1,4}\s*E\d{1,4}\s*$",
+        r"\s+\(S\d{1,4}\s*E\d{1,4}\)\s*$",
+        r"\s+S\d{1,4}\s*E\d{1,4}\s*$",
+        r"\s+-\s+S\d{1,4}\s*E\d{1,4}\s*$",
+        r"^\s*S\d{1,4}\s*E\d{1,4}\s*[-:]\s*",
+        # CORRECCIÓN 12: colas tipo '... Temporada 3. Episodio 09' (con
+        # puntuación) que antes quedaban dentro del título base.
+        r"\s*[.,;:|\-–—]*\s*Temporada\s*\d+\s*[.,;:]?\s*Episodio\s*\d+\s*$",
+        r"\s*[.,;:|\-–—]*\s*Temp\.?\s*\d+\s*[.,;:]?\s*Ep\.?\s*\d+\s*$",
+        r"\s*[.,;:|\-–—]*\s*Season\s*\d+\s*[.,;:]?\s*Episode\s*\d+\s*$",
     ]
     for pat in patterns:
         out = re.sub(pat, "", out, flags=re.IGNORECASE).strip()
@@ -900,9 +1056,11 @@ def tmdb_search_multi(query, language, year=None):
     if not TMDB_API_KEY:
         return None
     cache_key = f"tmdb_search:{normalize_text(query)}:{language}:{year or ''}"
-    cached = cache_get(cache_key)
-    if cached is not None:
-        return cached
+    # CORRECCIÓN 15: se respeta el null cacheado (búsqueda ya hecha, sin
+    # resultados); solo se cachea null/empty cuando la API RESPONDIÓ.
+    entry = cache_get_entry(cache_key)
+    if entry is not None:
+        return entry["data"]
     url = "https://api.themoviedb.org/3/search/multi"
     params = {"api_key": TMDB_API_KEY, "query": query, "language": language}
     if year:
@@ -913,9 +1071,10 @@ def tmdb_search_multi(query, language, year=None):
             data = r.json()
             cache_set(cache_key, data)
             return data
+        print(f"TMDB search HTTP {r.status_code}: transitorio, no se cachea", flush=True)
     except Exception as e:
         print(f"Error TMDB search: {e}", flush=True)
-    cache_set(cache_key, None)
+    # Sin respuesta válida de la API: NO se cachea (reintento la próxima vez)
     return None
 
 def tmdb_get_localized_details(tmdb_id, media_type, prefer_latam=False):
@@ -927,10 +1086,11 @@ def tmdb_get_localized_details(tmdb_id, media_type, prefer_latam=False):
         lang_chain = ["en-US", "en"]
     for lang in lang_chain:
         cache_key = f"tmdb_details:{media_type}:{tmdb_id}:{lang}"
-        cached = cache_get(cache_key)
-        if cached is not None:
-            if cached:
-                return cached.get("title"), cached.get("overview")
+        # CORRECCIÓN 15: null cacheado = 'idioma sin traducción' confirmado
+        entry = cache_get_entry(cache_key)
+        if entry is not None:
+            if entry["data"]:
+                return entry["data"]["title"], entry["data"]["overview"]
             continue
         url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}"
         params = {"api_key": TMDB_API_KEY, "language": lang}
@@ -944,9 +1104,13 @@ def tmdb_get_localized_details(tmdb_id, media_type, prefer_latam=False):
                     result = {"title": title, "overview": overview}
                     cache_set(cache_key, result)
                     return title, overview
+                # 200 sin título: ese idioma no tiene traducción (definitivo)
+                cache_set(cache_key, None)
+                continue
+            print(f"TMDB details HTTP {r.status_code} ({lang}): transitorio", flush=True)
         except Exception as e:
             print(f"Error TMDB localized details: {e}", flush=True)
-        cache_set(cache_key, None)
+        # fallo transitorio: no cachear, probar el siguiente idioma
     return None, None
 
 def tmdb_get_episode_details(tmdb_id, season, episode, prefer_latam=False):
@@ -958,10 +1122,11 @@ def tmdb_get_episode_details(tmdb_id, season, episode, prefer_latam=False):
         lang_chain = ["en-US", "en"]
     for lang in lang_chain:
         cache_key = f"tmdb_episode:{tmdb_id}:{season}:{episode}:{lang}"
-        cached = cache_get(cache_key)
-        if cached is not None:
-            if cached:
-                return cached.get("name"), cached.get("overview")
+        # CORRECCIÓN 15: null cacheado = 'episodio sin nombre en este idioma'
+        entry = cache_get_entry(cache_key)
+        if entry is not None:
+            if entry["data"]:
+                return entry["data"]["name"], entry["data"]["overview"]
             continue
         url = f"https://api.themoviedb.org/3/tv/{tmdb_id}/season/{season}/episode/{episode}"
         params = {"api_key": TMDB_API_KEY, "language": lang}
@@ -975,12 +1140,17 @@ def tmdb_get_episode_details(tmdb_id, season, episode, prefer_latam=False):
                     result = {"name": name, "overview": overview}
                     cache_set(cache_key, result)
                     return name, overview
+                # 200 sin nombre: sin traducción en este idioma (definitivo)
+                cache_set(cache_key, None)
+                continue
+            print(f"TMDB episode HTTP {r.status_code} ({lang}): transitorio", flush=True)
         except Exception as e:
             print(f"Error TMDB episode details: {e}", flush=True)
-        cache_set(cache_key, None)
+        # fallo transitorio: no cachear
     return None, None
 
-def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title):
+def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title,
+                    date_year=None):
     candidate_title = (item.get("title") or item.get("name") or "").strip()
     candidate_original = (item.get("original_title") or item.get("original_name") or "").strip()
     overview = item.get("overview") or ""
@@ -1009,8 +1179,24 @@ def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambi
     # Carnage Liberado' (580489); el duplicado 963626 derrotó a 'Tres son
     # multitud' (1819).
     # ------------------------------------------------------------------
-    if year and not candidate_year:
+    if (year or date_year) and not candidate_year:
         return None
+
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 7b (año de <date>, restrictiva): veto duro SOLO para
+    # candidatos 'movie'. En películas <date> = año de estreno, así que un
+    # desajuste >1 es concluyente (p.ej. la película 'Harry Potter and the
+    # Philosopher's Stone' de 2001 vetada por <date>2026</date> cuando el
+    # canal emite la serie nueva). Para tv NO veta: en series <date> suele
+    # ser el año de temporada (Los Simpson: 2026 vs estreno 1989) y un veto
+    # ahí mataría matches correctos; tv solo recibe el malus suave de abajo.
+    # ------------------------------------------------------------------
+    if date_year and candidate_year and item.get("media_type") == "movie":
+        try:
+            if abs(int(date_year) - int(candidate_year)) > 1:
+                return None
+        except (TypeError, ValueError):
+            pass
 
     # ------------------------------------------------------------------
     # CORRECCIÓN 2 (firma de vandalismo, restrictiva): candidato sin fecha,
@@ -1043,11 +1229,16 @@ def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambi
     #   4. Piso de title_ratio >= 0.35 contra coincidencias triviales.
     # ------------------------------------------------------------------
     subtitle_pattern = False
-    if year and candidate_year and title_ratio >= 0.35:
+    if (year or date_year) and candidate_year and title_ratio >= 0.35:
         try:
-            exact_year = int(year) == int(candidate_year)
+            exact_year = (int(year) == int(candidate_year)) if year else False
         except (TypeError, ValueError):
-            exact_year = str(year) == str(candidate_year)
+            exact_year = (str(year) == str(candidate_year)) if year else False
+        if not exact_year and date_year:
+            try:
+                exact_year = int(date_year) == int(candidate_year)
+            except (TypeError, ValueError):
+                exact_year = str(date_year) == str(candidate_year)
         if exact_year:
             cand_tokens = token_set(candidate_title)
             if cand_tokens and cand_tokens.issubset(token_set(title)):
@@ -1064,6 +1255,26 @@ def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambi
                 return None
         elif ambiguous_title and desc:
             return None
+        # --------------------------------------------------------------
+        # CORRECCIÓN 18 (restrictiva): banda marginal de título [0.58,
+        # 0.72) sin patrón subtítulo = el título parecido SOLO es
+        # aceptable con año EXACTO que corrobore la identidad. Casos
+        # reales que esto elimina: 'Love Under the Mistletoe' ->
+        # 'Operation Mistletoe' (ratio 0.651, sin año, con un desc_ratio
+        # inflado por el vocabulario navideño genérico compartido por
+        # todas las películas del género) y 'Hollywood One on One' ->
+        # 'Hollywood on Parade No. B-1' (27 apariciones, ratio ~0.6, sin
+        # año). Los matches legítimos con título-variante de traducción
+        # traen año exacto y sobreviven ('Blade, el cazavampiros' 1998,
+        # 'Potiche: mujeres al poder' 2010, 'El juego del miedo IV'
+        # 2007, 'Volver al futuro II' 1989...).
+        # --------------------------------------------------------------
+        if not ambiguous_title and 0.58 <= title_ratio < 0.72:
+            year_exact = bool(year and candidate_year and str(year) == str(candidate_year))
+            if not year_exact and date_year and candidate_year:
+                year_exact = str(date_year) == str(candidate_year)
+            if not year_exact:
+                return None
     if year and candidate_year:
         try:
             if abs(int(year) - int(candidate_year)) > 1:
@@ -1084,6 +1295,15 @@ def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambi
         score -= 2.5
     if year and candidate_year:
         if str(year) == str(candidate_year):
+            score += 1.5
+        else:
+            score -= 1.0
+    elif date_year and candidate_year:
+        # CORRECCIÓN 7c: el año de <date> solo da bono/malus SUAVE para tv
+        # (año de temporada): 'Bad Girls Club' <date>2008</date> vs estreno
+        # 2006 recibe -1.0 pero sigue ganando por título; una serie vieja
+        # con <date> de temporada reciente tampoco muere por esto.
+        if str(date_year) == str(candidate_year):
             score += 1.5
         else:
             score -= 1.0
@@ -1114,6 +1334,11 @@ def _build_tmdb_result(best_item, prefer_latam, season=None, episode=None):
         "year": extract_candidate_year(best_item),
         "id": best_item.get("id"),
         "canonical_title": (best_item.get("title") or best_item.get("name") or "").strip() or None,
+        # CORRECCIÓN 11: el título ORIGINAL es un alias clave para la
+        # adopción canónica: 'The Big Bang Theory' es el original de 'La
+        # Teoría del Big Bang'; sin este campo, una entrada sin enriquecer
+        # titulada en inglés no puede adoptar el nombre canónico en español.
+        "original_title": (best_item.get("original_title") or best_item.get("original_name") or "").strip() or None,
         "match_score": 0.0
     }
     loc_title, loc_overview = tmdb_get_localized_details(result["id"], result["type"], prefer_latam)
@@ -1152,27 +1377,42 @@ def _prefer_candidate(sc, item, best_score, best_item):
         return False
 
 def get_tmdb_data(title, desc="", subtitle="", year=None, prefer_latam=False,
-                  season=None, episode=None, english_title=None):
+                  season=None, episode=None, english_title=None, date_year=None):
     if not TMDB_API_KEY or not title:
         return None
-    cache_key = f"tmdb_v4:{normalize_text(title)}:{normalize_text(english_title or '')}:{year or ''}:{season or ''}:{episode or ''}:{'latam' if prefer_latam else 'eng'}"
-    cached = cache_get(cache_key)
-    if cached is not None:
-        return cached
+    # Clave de caché (CORRECCIÓN 7): el año de <date> se marca con '[d...]' para
+    # NO colisionar con las entradas viejas calculadas sin esa evidencia (la
+    # lección del caso Blade: dos lógicas distintas jamás comparten clave).
+    # mi.tv no trae <date>, así que las ~15k claves latinas existentes no
+    # cambian ni se invalidan.
+    year_key = str(year or "")
+    if date_year:
+        year_key += f"[d{date_year}]"
+    cache_key = (f"tmdb_v4:{normalize_text(title)}:{normalize_text(english_title or '')}:"
+                 f"{year_key}:{season or ''}:{episode or ''}:{'latam' if prefer_latam else 'eng'}")
+    # CORRECCIÓN 15: se respeta la decisión null cacheada (ya se buscó y no
+    # hubo match); evita recomputar cada aparición del mismo programa.
+    entry = cache_get_entry(cache_key)
+    if entry is not None:
+        return entry["data"]
 
     expected_type = infer_media_type_from_desc(desc)
     source_sequel = detect_sequel_marker(title)
     ambiguous_title = is_ambiguous_title(title)
+    search_ok = False  # ¿alguna búsqueda obtuvo respuesta real de la API?
 
     if english_title:
         data = tmdb_search_multi(english_title, "en-US", year=year)
+        if data is not None:
+            search_ok = True
         if data and data.get("results"):
             best_item = None
             best_score = -999.0
             for item in data["results"][:10]:
                 if item.get("media_type") not in ("movie", "tv"):
                     continue
-                sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title)
+                sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel,
+                                       ambiguous_title, date_year=date_year)
                 if sc is not None and _prefer_candidate(sc, item, best_score, best_item):
                     best_score = sc
                     best_item = item
@@ -1184,13 +1424,16 @@ def get_tmdb_data(title, desc="", subtitle="", year=None, prefer_latam=False,
 
     search_lang = "es-MX" if prefer_latam else "en-US"
     data = tmdb_search_multi(title, search_lang, year=year)
+    if data is not None:
+        search_ok = True
     if data and data.get("results"):
         best_item = None
         best_score = -999.0
         for item in data["results"][:10]:
             if item.get("media_type") not in ("movie", "tv"):
                 continue
-            sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title)
+            sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel,
+                                 ambiguous_title, date_year=date_year)
             if sc is not None and _prefer_candidate(sc, item, best_score, best_item):
                 best_score = sc
                 best_item = item
@@ -1205,13 +1448,16 @@ def get_tmdb_data(title, desc="", subtitle="", year=None, prefer_latam=False,
     fallback_query = re.sub(r'\s+', ' ', fallback_query).strip()
     if fallback_query and normalize_text(fallback_query) != normalize_text(title):
         data = tmdb_search_multi(fallback_query, search_lang, year=year)
+        if data is not None:
+            search_ok = True
         if data and data.get("results"):
             best_item = None
             best_score = -999.0
             for item in data["results"][:10]:
                 if item.get("media_type") not in ("movie", "tv"):
                     continue
-                sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title)
+                sc = _score_tmdb_item(item, title, desc, year, expected_type, source_sequel,
+                                     ambiguous_title, date_year=date_year)
                 if sc is not None and _prefer_candidate(sc, item, best_score, best_item):
                     best_score = sc
                     best_item = item
@@ -1221,26 +1467,47 @@ def get_tmdb_data(title, desc="", subtitle="", year=None, prefer_latam=False,
                 cache_set(cache_key, result)
                 return result
 
-    cache_set(cache_key, None)
+    # CORRECCIÓN 15: la decisión 'null' solo se cachea si la API pudo
+    # responder (search_ok). Un fallo de red no es una decisión: cachearlo
+    # envenenaría el match por 5 días.
+    if search_ok:
+        cache_set(cache_key, None)
     return None
 
-# =========================
-# TVMAZE (solo canales autoritativos)
-# =========================
+# Subtítulos/nombres de episodio genéricos que NUNCA corroboran un match de
+# TVMaze (CORRECCIÓN 8). Los feeds dejan huecos con marcadores que no son
+# contenido real; usarlos como 'evidencia' de coincidencia fabrica matches.
+TVMAZE_JUNK_EP_TITLES = EN_TITLE_JUNK | {
+    "tba", "tbd", "pilot", "piloto", "finale", "final", "series finale",
+    "season finale", "gran final", "final de temporada", "encore", "rerun",
+    "repeat", "repetición", "new", "new episode", "episode 1", "episode 2",
+    "episode one", "episode two", "episodio 1", "episodio 2",
+    "not yet announced", "coming soon", "sin titulo",
+}
+
+def is_junk_ep_title(text):
+    """True si el texto es un marcador genérico de hueco ('TBA', 'Pilot', ...)."""
+    if not text or not (text or "").strip():
+        return True
+    norm = strip_accents(" ".join((text or "").lower().split())).strip(" .!¡?¿'")
+    return norm in TVMAZE_JUNK_EP_TITLES
 
 def get_tvmaze_episode(show_name, air_date, desc="", subtitle="", year=None, english_title=None):
     cache_key = f"tvmaze_v4:{normalize_text(show_name)}:{air_date}:{year or ''}:{english_title or ''}"
-    cached = cache_get(cache_key)
-    if cached is not None:
-        return cached
+    # CORRECCIÓN 15: se respeta la decisión null cacheada (ya se buscó ese
+    # show+fecha y no hubo episodio válido).
+    c_entry = cache_get_entry(cache_key)
+    if c_entry is not None:
+        return c_entry["data"]
     query = english_title if english_title else show_name
     try:
         r_show = SESSION.get("https://api.tvmaze.com/search/shows", params={"q": query}, timeout=API_TIMEOUT)
         if r_show.status_code != 200:
-            cache_set(cache_key, None)
+            # fallo transitorio (429/5xx): NO cachear, reintentar luego
             return None
         results = r_show.json() or []
         if not results:
+            # 200 sin shows: definitivo
             cache_set(cache_key, None)
             return None
         best_episode = None
@@ -1251,7 +1518,22 @@ def get_tvmaze_episode(show_name, air_date, desc="", subtitle="", year=None, eng
             if not show_title:
                 continue
             show_id = show.get("id")
-            
+
+            # ----------------------------------------------------------------
+            # CORRECCIÓN 9 (restrictiva): piso de similitud del show.
+            # Antes, un show con sim 0.3 podía competir y ser rescatado por
+            # el bono de subtítulo; hermanos con título extendido ('Jack
+            # Reacher' vs 'Jack Reacher: Never Go Back', ~0.3) quedaban fuera
+            # solo por azar de orden. Con el piso 0.45 ni el bono puede
+            # rescatarlos. 'Harry Potter' vs 'Harry Potter and the
+            # Philosopher's Stone' (0.462) sigue pasando, y los 146 matches
+            # legítimos cacheados (mínimo 0.667 sin contar los dos Harry
+            # Potter) no se tocan.
+            # ----------------------------------------------------------------
+            show_sim = text_similarity(show_name, show_title)
+            if show_sim < 0.45:
+                continue
+
             dates_to_try = [air_date]
             try:
                 d = datetime.strptime(air_date, "%Y-%m-%d")
@@ -1272,8 +1554,18 @@ def get_tvmaze_episode(show_name, air_date, desc="", subtitle="", year=None, eng
             for ep in episodes:
                 ep_name = (ep.get("name") or "").strip()
                 ep_summary = strip_html_tags(ep.get("summary") or "")
-                ep_score = text_similarity(show_name, show_title) * 8.0
-                if subtitle:
+                ep_score = show_sim * 8.0
+                # ----------------------------------------------------------------
+                # CORRECCIÓN 8 (restrictiva): el subtítulo solo corrobora si
+                # AMBOS lados son títulos reales. 'TBA'/'Pilot'/'Episode N'
+                # son marcadores de hueco, no contenido. Caso real: 'Bad Girls
+                # Club' (sim 0.583) fue rescatado hasta 'Bad Girls Club:
+                # Unfinished Business' S1E1 gracias a un ep-name 'TBA' y E!
+                # quedó renombrado en la guía con el show equivocado.
+                # ----------------------------------------------------------------
+                if (subtitle and ep_name
+                        and not is_junk_ep_title(subtitle)
+                        and not is_junk_ep_title(ep_name)):
                     ep_score += text_similarity(subtitle, ep_name) * 3.0
                 if ep_score > best_score:
                     best_score = ep_score
@@ -1292,7 +1584,7 @@ def get_tvmaze_episode(show_name, air_date, desc="", subtitle="", year=None, eng
         return best_episode
     except Exception as e:
         print(f"Error TVMaze: {e}", flush=True)
-    cache_set(cache_key, None)
+    # fallo transitorio: NO se cachea (evita envenenar 5 días)
     return None
 
 # =========================
@@ -1355,7 +1647,7 @@ def is_ambiguous_title(title):
 def format_season_episode_display(se_text, use_spanish=False):
     if not se_text:
         return None
-    m = re.match(r"^\s*S(\d{2})\s*E(\d{2})\s*$", se_text, flags=re.IGNORECASE)
+    m = re.match(r"^\s*S(\d{2,4})\s*E(\d{1,4})\s*$", se_text, flags=re.IGNORECASE)
     if not m:
         return se_text
     season = int(m.group(1))
@@ -1410,7 +1702,23 @@ def process_programme(elem, start_time_str, prefer_latam=False,
     subtitle_hint = strip_leading_se_from_text(raw_subtitle or "").strip()
     base_title = remove_episode_title_from_series_title(base_title, subtitle_hint)
 
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 14: tras los strips la base jamás puede arrastrar
+    # separadores huérfanos al inicio (se observó ': A Rugby Story' en
+    # tsn2.ca, residuo de un corte de subtítulo) ni quedar vacía. Se
+    # limpia el prefijo y, si quedó vacía, se cae al título original sin
+    # su S/E inicial.
+    # ------------------------------------------------------------------
+    base_title = re.sub(r"^[\s:|\-–—,;]+", "", base_title).strip()
+    if not base_title:
+        fallback_base = strip_leading_se_from_text(clean_title or raw_title or "").strip()
+        base_title = re.sub(r"^[\s:|\-–—,;]+", "", fallback_base).strip()
+
     image_year = extract_year_from_image(elem)
+    # CORRECCIÓN 7: <date> como evidencia de año (solo feeds curados; mi.tv
+    # no lo trae). Se mantiene APARTE del año estricto porque su semántica
+    # en series (año de temporada) no soporta el veto duro +-1 general.
+    date_year = extract_year_from_date(elem)
     final_year = year_regex or image_year
     final_title = base_title
 
@@ -1432,7 +1740,8 @@ def process_programme(elem, start_time_str, prefer_latam=False,
         prefer_latam=prefer_latam,
         season=tmdb_season,
         episode=tmdb_episode,
-        english_title=english_title
+        english_title=english_title,
+        date_year=date_year
     )
 
     canonical_title = None
@@ -1492,11 +1801,24 @@ def process_programme(elem, start_time_str, prefer_latam=False,
                     canonical_title = show_name
                     tvmaze_title_applied = True
                 ep_name = (tvmaze_data.get("name") or "").strip()
-                if ep_name:
+                # ------------------------------------------------------------
+                # CORRECCIÓN 10 (restrictiva): no aplicar el nombre/resumen
+                # del episodio de TVMaze si (a) es basura ('TBA', 'Pilot',
+                # ...) o (b) su S/E contradice el S/E ya conocido del fuente.
+                # Casos reales: el maratón de hbo.us mezcló el S01E01 del
+                # fuente con el nombre del S01E02 de TVMaze ('The Sorting
+                # Hat'); y los matches de RHONY pusieron sub-título 'TBA' en
+                # la guía. El título del show y el S/E se aplican igual: solo
+                # se filtra el metadato del EPISODIO dudoso.
+                # ------------------------------------------------------------
+                tvmaze_se = normalize_season_ep_from_numbers(
+                    tvmaze_data.get("season"), tvmaze_data.get("episode"))
+                se_consistent = (not final_se) or (not tvmaze_se) or (final_se == tvmaze_se)
+                if ep_name and se_consistent and not is_junk_ep_title(ep_name):
                     preferred_subtitle = ep_name
-                ep_sum = strip_html_tags(tvmaze_data.get("summary") or "")
-                if ep_sum:
-                    preferred_desc = ep_sum
+                    ep_sum = strip_html_tags(tvmaze_data.get("summary") or "")
+                    if ep_sum:
+                        preferred_desc = ep_sum
         except ValueError:
             pass
 
@@ -1509,23 +1831,196 @@ def process_programme(elem, start_time_str, prefer_latam=False,
     use_spanish = prefer_latam or xml_has_spanish_title
 
     if tmdb_data or tvmaze_data:
-        # Título enriquecido: NO limpiar espacios, solo capitalización inteligente
-        final_title = smart_title_case(final_title, use_spanish=use_spanish, force_all=False, clean_spacing=False)
+        # ------------------------------------------------------------------
+        # CORRECCIÓN 17: el título de TMDB/TVMaze es el NOMBRE APROBADO y se
+        # respeta TAL CUAL salvo que esté roto (todo mayúsculas o todo
+        # minúsculas). Antes, smart_title_case re-casaba el título completo
+        # y deformaba nombres oficiales: 'E.T. El extraterrestre' salía en
+        # la guía como 'E.T. el Extraterrestre' (minor words a minúscula
+        # aunque estuvieran bien puestos). Las entradas vandalizadas en
+        # mayúsculas ya no pueden ganar el match (CORRECCIÓN 2), de modo
+        # que no hace falta "arreglar" el casing de los títulos legítimos.
+        # ------------------------------------------------------------------
+        if final_title and (final_title.isupper() or final_title.islower()):
+            final_title = smart_title_case(final_title, use_spanish=use_spanish,
+                                           force_all=True, clean_spacing=False)
     else:
         # Título original: limpiar espacios y capitalizar completamente
         final_title = smart_title_case(final_title, use_spanish=use_spanish, force_all=True, clean_spacing=True)
 
     final_title = apply_title_case_overrides(final_title)
 
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 11: metadatos del registro canónico transversal.
+    # base = título mostrado SIN sufijo S/E ni marcador NEW;
+    # alias_norms = formas normalizadas bajo las que se conoce la obra
+    # matcheada (título original, localizado, canónico y nombre TVMaze).
+    # ------------------------------------------------------------------
+    meta = {
+        "match_key": None,
+        "base": final_title,
+        "base_norm": normalize_text(final_title),
+        "se_display": None,
+        "bucket": "latam" if prefer_latam else "eng",
+        "year": final_year,
+        "has_new": bool(has_new),
+        "alias_norms": set(),
+    }
+    if tmdb_data:
+        meta["match_key"] = f"{tmdb_data.get('type')}:{tmdb_data.get('id')}"
+        for alias_title in (tmdb_data.get("canonical_title"),
+                            tmdb_data.get("localized_title"),
+                            tmdb_data.get("original_title")):
+            if alias_title:
+                meta["alias_norms"].add(normalize_text(alias_title))
+    if tvmaze_data and tvmaze_data.get("show_name"):
+        if not meta["match_key"]:
+            meta["match_key"] = f"tvmaze:{tvmaze_data.get('show_id')}"
+        meta["alias_norms"].add(normalize_text(tvmaze_data["show_name"]))
+
     display_title = final_title
     is_series = bool(final_se) or (tmdb_data and tmdb_data.get("type") == "tv")
     if final_se:
         display_se = format_season_episode_display(final_se, use_spanish=spanish_season_episode_format)
-        display_title += f" | {display_se}"
+        meta["se_display"] = display_se
+        if final_title:
+            display_title += f" | {display_se}"
+        else:
+            display_title = display_se or final_title
     if has_new:
-        display_title += " ᴺᵉʷ"
+        display_title += NEW_DISPLAY_MARKER
 
-    return display_title, is_series, preferred_subtitle, preferred_desc
+    return display_title, is_series, preferred_subtitle, preferred_desc, meta
+
+# =========================
+# CORRECCIÓN 11: REGISTRO CANÓNICO TRANSVERSAL
+# =========================
+#
+# "El nombre aprobado reina": si una obra (película/serie identificada por
+# su id de TMDB o TVMaze) aparece varias veces, su título mostrado debe ser
+# UNO solo en todas sus entradas del mismo idioma; y si una entrada quedó
+# SIN enriquecer pero su título normalizado coincide EXACTAMENTE con un
+# alias conocido de una obra ya matcheada, esa entrada ADOPTA el nombre
+# canónico. Repara de forma genérica (no por título):
+#   - 'flapping' intra-canal: episodios alternando ES/EN (captura de
+#     Warner: 'La Teoría del Big Bang' con un hueco 'The Big Bang Theory');
+#   - divergencias de casing/puntuación del mismo título entre canales
+#     ('Dr House' vs 'Dr. House', 'Anderson Cooper 360' vs '360°');
+#   - entradas sin enriquecer conviviendo con hermanas enriquecidas.
+#
+# Puertas anti-falso-match (la adopción jamás es difusa):
+#   A) Unificación por obra: agrupa por (bucket_idioma, match_key), donde
+#      match_key ES la obra (id de TMDB/TVMaze). Mismo id = misma obra por
+#      definición: unificar su título no puede inventar nada.
+#   B) Adopción: SOLO si el norm del título del no-matcheado es IGUAL
+#      (comparación exacta de normalize_text) a un alias del matcheado y
+#      existe UN único título canónico posible en ese bucket. Si dos obras
+#      distintas comparten el norm, NO se adopta (empate ambiguo = veto).
+#   C) Casing: solo cambia mayúsculas/puntuación/acentos del MISMO norm
+#      (la mayoría gana; empate -> orden lexicográfico; determinista).
+
+def _update_only_title_text(elem, new_title):
+    """Reescribe el texto del <title> conservando sus atributos (lang)."""
+    for t in elem.findall("title"):
+        t.text = new_title
+        return True
+    return False
+
+
+def apply_canonical_registry(pairs):
+    """Aplica el registro canónico a [(elem, meta), ...].
+    Devuelve (lista_final_sin_duplicados_post_unificacion, stats)."""
+    metas = [m for _, m in pairs]
+
+    # --- 1) título canónico por obra (mayoría; empate -> lexicográfico) ---
+    counts = defaultdict(Counter)
+    for m in metas:
+        if m.get("match_key"):
+            counts[(m["bucket"], m["match_key"])][m["base"]] += 1
+    canon = {
+        k: sorted(c.items(), key=lambda x: (-x[1], x[0]))[0][0]
+        for k, c in counts.items()
+    }
+
+    # --- 2) índice de alias: norm -> bucket -> {título canónico: apariciones}
+    #     (se indexa el título CANÓNICO, no el de la fila, para que la
+    #      adopción apunte siempre al nombre aprobado de la obra) ---
+    alias_index = defaultdict(lambda: defaultdict(Counter))
+    for m in metas:
+        if m.get("match_key"):
+            canonical_display = canon[(m["bucket"], m["match_key"])]
+            for an in m.get("alias_norms") or ():
+                if an:
+                    alias_index[an][m["bucket"]][canonical_display] += 1
+
+    # --- 3) adopción para no-matcheados (alias exacto + canónico único) ---
+    adopt = {}
+    for i, m in enumerate(metas):
+        if m.get("match_key") or not m.get("base_norm"):
+            continue
+        ctr = alias_index.get(m["base_norm"], {}).get(m["bucket"])
+        if not ctr:
+            continue
+        distinct = set(ctr)
+        if len(distinct) == 1:
+            adopt[i] = next(iter(distinct))
+
+    # --- 4) majority-casing para los que siguen sin referencia ---
+    rest = defaultdict(Counter)
+    for i, m in enumerate(metas):
+        if m.get("match_key") or i in adopt or not m.get("base_norm"):
+            continue
+        rest[(m["bucket"], m["base_norm"])][m["base"]] += 1
+    casing = {
+        k: sorted(c.items(), key=lambda x: (-x[1], x[0]))[0][0]
+        for k, c in rest.items() if len(c) > 1
+    }
+
+    # --- 5) aplicar reescrituras ---
+    stats = Counter()
+    for i, (elem, m) in enumerate(pairs):
+        if m.get("match_key"):
+            target = canon.get((m["bucket"], m["match_key"]))
+        elif i in adopt:
+            target = adopt[i]
+        else:
+            target = casing.get((m["bucket"], m["base_norm"]))
+        if target and target != m["base"]:
+            if m.get("match_key"):
+                stats["unificados_por_obra"] += 1
+            elif i in adopt:
+                stats["adopciones_sin_match"] += 1
+            else:
+                stats["casing_unificado"] += 1
+            suffix = f" | {m['se_display']}" if m.get("se_display") else ""
+            marker = NEW_DISPLAY_MARKER if m.get("has_new") else ""
+            _update_only_title_text(elem, f"{target}{suffix}{marker}".strip())
+            m["base"] = target
+            m["base_norm"] = normalize_text(target)
+
+    # --- 6) re-deduplicación con los títulos ya unificados: dos entradas
+    #        de la misma SEÑAL+horario que antes diferían por nombre y que
+    #        ahora comparten el canónico no deben duplicarse. CORRECCIÓN 19:
+    #        el contexto es la identidad de señal (canal+región), nunca el
+    #        canal de otra región. ---
+    final_pairs = []
+    seen = defaultdict(list)
+    for elem, m in pairs:
+        sig = channel_signal_key(elem.get("channel") or "")
+        start = elem.get("start", "")
+        stop = elem.get("stop", "")
+        title = ""
+        for t in elem.findall("title"):
+            title = (t.text or "").strip()
+            break
+        if is_duplicate_programme(sig, start, stop, title, seen):
+            stats["dedup_post_canonico"] += 1
+            continue
+        start_dt, _ = parse_datetime_from_xmltv(start)
+        stop_dt, _ = parse_datetime_from_xmltv(stop)
+        seen[sig].append((start_dt, stop_dt, title, normalize_text(title), start, stop))
+        final_pairs.append((elem, m))
+    return final_pairs, stats
 
 # =========================
 # Funciones de XML auxiliares
@@ -1673,7 +2168,9 @@ def is_duplicate_programme(channel_id, start_str, stop_str, title, written_by_ch
                 else:
                     # duración cero, considerar duplicado solo si títulos iguales y fechas iguales?
                     # En este caso, si títulos iguales y fechas iguales, es duplicado.
-                    if new_norm == stored_norm_title and new_start_str == stored_start_str and new_stop_str == stored_stop_str:
+                    # CORRECCIÓN 20: se comparaban variables inexistentes
+                    # (new_start_str/new_stop_str); se usan los strings crudos.
+                    if new_norm == stored_norm_title and start_str == stored_start_str and stop_str == stored_stop_str:
                         return True
                     continue
             else:
@@ -1681,7 +2178,13 @@ def is_duplicate_programme(channel_id, start_str, stop_str, title, written_by_ch
                 continue
         else:
             # Fallback: comparación exacta de strings de start/stop
-            if new_start_str == stored_start_str and new_stop_str == stored_stop_str:
+            # CORRECCIÓN 20 (bug latente): aquí se usaban las variables
+            # inexistentes new_start_str/new_stop_str -> NameError. Bastaba
+            # con que UN programa previo de la misma señal tuviera fechas
+            # irparseables (quedaba registrado con dt=None) para que el
+            # siguiente programa con fechas válidas crasheara, y el
+            # try/except de la fuente descartara el RESTO del feed.
+            if start_str == stored_start_str and stop_str == stored_stop_str:
                 return True
             continue
 
@@ -1717,6 +2220,11 @@ def main():
         print("Error: channels.txt vacío", flush=True)
         return
     allowed_canonical = {canonical_channel_id(ch) for ch in allowed_channels}
+    # CORRECCIÓN 19: matching por IDENTIDAD DE SEÑAL (país, red,
+    # calificador). Unifica las escrituras de una misma señal ('ESPN.gt'
+    # == 'gt#espn') para que nunca pueda listarse dos veces, y para que
+    # ninguna señal solicitada quede muerta por asimetría de escritura.
+    allowed_signals = {channel_signal_key(ch) for ch in allowed_channels}
 
     channel_source_assigned = {}
 
@@ -1740,9 +2248,9 @@ def main():
                 if elem.tag == "channel":
                     real_id = elem.get("id")
                     if real_id:
-                        canonical_real = canonical_channel_id(real_id)
+                        real_sig = channel_signal_key(real_id)
                         for user_id in allowed_channels:
-                            if canonical_real == canonical_channel_id(user_id):
+                            if real_sig == channel_signal_key(user_id):
                                 CHANNEL_ID_ALIASES.setdefault(real_id, []).append(user_id)
                                 print(f"  -> Match validado: '{real_id}' == '{user_id}'", flush=True)
                     root.remove(elem)
@@ -1758,102 +2266,145 @@ def main():
     written_programmes_by_channel = defaultdict(list)  # canal -> lista de tuplas (start_dt, stop_dt, raw_title, norm_title, start_str, stop_str)
     written_channels = set()
 
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 11: los programas se BUFERIZAN (no se escriben en
+    # streaming) para poder aplicar el registro canónico transversal
+    # antes de serializar la guía: el nombre aprobado de una obra debe
+    # reinar en todas sus entradas (mismo canal y demás canales del
+    # mismo idioma). Con ~15-30k programas el costo en memoria es
+    # trivial (decenas de MB).
+    # ------------------------------------------------------------------
+    buffered_channels = []
+    buffered_programmes = []  # [(elem_clon, meta), ...]
+
     try:
-        with open(TEMP_OUTPUT, "wb") as out_f:
-            out_f.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<tv>\n')
-            for idx, url in enumerate(EPG_URLS, start=1):
-                processed_programmes = 0
-                prefer_latam = is_latam_feed(url)
-                spanish_se_format = use_spanish_season_episode_format(url)
-                try:
-                    print(f"[{idx}/{len(EPG_URLS)}] Fuente: {url}", flush=True)
-                    download_xml(url, TEMP_INPUT)
-                    context = ET.iterparse(TEMP_INPUT, events=("start", "end"))
-                    _, root = next(context)
-                    for event, elem in context:
-                        if event != "end":
-                            continue
-                        if elem.tag == "channel":
-                            ch_id = elem.get("id")
-                            canonical_ch_id = canonical_channel_id(ch_id)
-                            if (canonical_ch_id in allowed_canonical
-                                    and is_source_allowed_for_channel(ch_id, url)
-                                    and canonical_ch_id not in written_channels):
-                                if canonical_ch_id not in channel_source_assigned:
-                                    channel_source_assigned[canonical_ch_id] = url
-                                if channel_source_assigned[canonical_ch_id] != url:
-                                    root.remove(elem)
-                                    continue
-                                channel_elem = clone_element(elem)
-                                channel_elem.set("id", canonical_ch_id)
-                                out_f.write(ET.tostring(channel_elem, encoding="utf-8"))
-                                out_f.write(b"\n")
-                                written_channels.add(canonical_ch_id)
-                            root.remove(elem)
-                        elif elem.tag == "programme":
-                            processed_programmes += 1
-                            if processed_programmes % 5000 == 0:
-                                print(f"Procesando... {processed_programmes} programas", flush=True)
-                            ch_id = elem.get("channel")
-                            canonical_ch_id = canonical_channel_id(ch_id)
-                            if canonical_ch_id in allowed_canonical and is_source_allowed_for_channel(ch_id, url):
-                                if canonical_ch_id not in channel_source_assigned:
-                                    channel_source_assigned[canonical_ch_id] = url
-                                if channel_source_assigned[canonical_ch_id] != url:
-                                    root.remove(elem)
-                                    continue
-                                start = elem.get("start", "")
-                                stop = elem.get("stop", "")
-                                tvmaze_auth = should_use_tvmaze_authoritative(url, ch_id)
-                                new_title, is_series, pref_sub, pref_desc = process_programme(
-                                    elem, start,
-                                    prefer_latam=prefer_latam,
-                                    spanish_season_episode_format=spanish_se_format,
-                                    tvmaze_authoritative=tvmaze_auth,
+        for idx, url in enumerate(EPG_URLS, start=1):
+            processed_programmes = 0
+            prefer_latam = is_latam_feed(url)
+            spanish_se_format = use_spanish_season_episode_format(url)
+            try:
+                print(f"[{idx}/{len(EPG_URLS)}] Fuente: {url}", flush=True)
+                download_xml(url, TEMP_INPUT)
+                context = ET.iterparse(TEMP_INPUT, events=("start", "end"))
+                _, root = next(context)
+                for event, elem in context:
+                    if event != "end":
+                        continue
+                    if elem.tag == "channel":
+                        ch_id = elem.get("id")
+                        canonical_ch_id = canonical_channel_id(ch_id)
+                        sig_key = channel_signal_key(ch_id)
+                        # CORRECCIÓN 19: la guardia y el bloqueo son POR SEÑAL;
+                        # el ID de salida sigue siendo el canónico de siempre.
+                        if (sig_key in allowed_signals
+                                and is_source_allowed_for_channel(ch_id, url)
+                                and sig_key not in written_channels):
+                            if sig_key not in channel_source_assigned:
+                                channel_source_assigned[sig_key] = url
+                            if channel_source_assigned[sig_key] != url:
+                                root.remove(elem)
+                                continue
+                            channel_elem = clone_element(elem)
+                            channel_elem.set("id", canonical_ch_id)
+                            buffered_channels.append(channel_elem)
+                            written_channels.add(sig_key)
+                        root.remove(elem)
+                    elif elem.tag == "programme":
+                        processed_programmes += 1
+                        if processed_programmes % 5000 == 0:
+                            print(f"Procesando... {processed_programmes} programas", flush=True)
+                        ch_id = elem.get("channel")
+                        canonical_ch_id = canonical_channel_id(ch_id)
+                        sig_key = channel_signal_key(ch_id)
+                        # CORRECCIÓN 19: matching por señal (no por string
+                        # canónico): una misma señal con dos escrituras deja
+                        # de poder colar dos parrillas del mismo canal.
+                        if sig_key in allowed_signals and is_source_allowed_for_channel(ch_id, url):
+                            if sig_key not in channel_source_assigned:
+                                channel_source_assigned[sig_key] = url
+                            if channel_source_assigned[sig_key] != url:
+                                root.remove(elem)
+                                continue
+                            start = elem.get("start", "")
+                            stop = elem.get("stop", "")
+                            tvmaze_auth = should_use_tvmaze_authoritative(url, ch_id)
+                            new_title, is_series, pref_sub, pref_desc, prog_meta = process_programme(
+                                elem, start,
+                                prefer_latam=prefer_latam,
+                                spanish_season_episode_format=spanish_se_format,
+                                tvmaze_authoritative=tvmaze_auth,
+                            )
+                            replace_all_title_elements(elem, new_title, prefer_latam)
+                            normalize_subtitle_and_desc(elem, prefer_latam, is_series, pref_sub, pref_desc)
+                            normalize_episode_num_elements(elem)
+                            apply_channel_offset(elem)
+                            cloned = clone_element(elem)
+                            cloned.set("channel", canonical_ch_id)
+
+                            # --- DEDUPLICACIÓN (CORRECCIÓN 19: el contexto es
+                            # la SEÑAL: los duplicados solo se comparan DENTRO
+                            # de la misma señal regional; las demás regiones
+                            # jamás se fusionan ni se alteran) ---
+                            # Parsear fechas y almacenar en la estructura
+                            start_dt, _ = parse_datetime_from_xmltv(start)
+                            stop_dt, _ = parse_datetime_from_xmltv(stop)
+
+                            # Verificar duplicado
+                            if not is_duplicate_programme(sig_key, start, stop, new_title, written_programmes_by_channel):
+                                # No duplicado: almacenar y bufalizar
+                                new_norm = normalize_text(new_title)
+                                written_programmes_by_channel[sig_key].append(
+                                    (start_dt, stop_dt, new_title, new_norm, start, stop)
                                 )
-                                replace_all_title_elements(elem, new_title, prefer_latam)
-                                normalize_subtitle_and_desc(elem, prefer_latam, is_series, pref_sub, pref_desc)
-                                normalize_episode_num_elements(elem)
-                                apply_channel_offset(elem)
-                                cloned = clone_element(elem)
-                                cloned.set("channel", canonical_ch_id)
-
-                                # --- NUEVA LÓGICA DE DEDUPLICACIÓN ---
-                                # Parsear fechas y almacenar en la estructura
-                                start_dt, _ = parse_datetime_from_xmltv(start)
-                                stop_dt, _ = parse_datetime_from_xmltv(stop)
-
-                                # Verificar duplicado
-                                if not is_duplicate_programme(canonical_ch_id, start, stop, new_title, written_programmes_by_channel):
-                                    # No duplicado: almacenar y escribir
-                                    new_norm = normalize_text(new_title)
-                                    written_programmes_by_channel[canonical_ch_id].append(
-                                        (start_dt, stop_dt, new_title, new_norm, start, stop)
-                                    )
-                                    out_f.write(ET.tostring(cloned, encoding="utf-8"))
-                                    out_f.write(b"\n")
-                                # else: duplicado, se omite
-                            root.remove(elem)
-                    del context
-                    print(f"Fuente terminada: {url.split('/')[-1]}", flush=True)
-                except Exception as e:
-                    print(f"Error en fuente {url}: {e}", flush=True)
-                finally:
-                    if os.path.exists(TEMP_INPUT):
-                        os.remove(TEMP_INPUT)
-            out_f.write(b"</tv>\n")
+                                buffered_programmes.append((cloned, prog_meta))
+                            # else: duplicado, se omite
+                        root.remove(elem)
+                del context
+                print(f"Fuente terminada: {url.split('/')[-1]}", flush=True)
+            except Exception as e:
+                print(f"Error en fuente {url}: {e}", flush=True)
+            finally:
+                if os.path.exists(TEMP_INPUT):
+                    os.remove(TEMP_INPUT)
+                # ----------------------------------------------------------
+                # CORRECCIÓN 16: punto de control del caché POR FUENTE. Antes
+                # el caché solo se guardaba al final de TODAS las fuentes: un
+                # fallo a mitad de corrida perdía horas de llamadas a la API
+                # (se experimentó en vivo: 1.5h de decisiones de TMDB/TVMaze
+                # pendientes de un solo save_cache final). Guardar tras cada
+                # fuente cuesta ~1-2s y acota la pérdida al bloque actual.
+                # ----------------------------------------------------------
+                save_cache()
     finally:
+        # Último punto de control (si algo falló dentro del bucle igualmente
+        # se conserva lo aprendido hasta el último save_cache por fuente).
         save_cache()
 
-    print("Comprimiendo...", flush=True)
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 11 (fase 2): registro canónico transversal + re-dedup.
+    # ------------------------------------------------------------------
+    final_pairs, reg_stats = apply_canonical_registry(buffered_programmes)
+
+    print("Escribiendo y comprimiendo...", flush=True)
+    with open(TEMP_OUTPUT, "wb") as out_f:
+        out_f.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<tv>\n')
+        for channel_elem in buffered_channels:
+            out_f.write(ET.tostring(channel_elem, encoding="utf-8"))
+            out_f.write(b"\n")
+        for elem, _meta in final_pairs:
+            out_f.write(ET.tostring(elem, encoding="utf-8"))
+            out_f.write(b"\n")
+        out_f.write(b"</tv>\n")
+
     with open(TEMP_OUTPUT, "rb") as f_in:
         with gzip.open(OUTPUT_FILE, "wb") as f_out:
             f_out.writelines(f_in)
     if os.path.exists(TEMP_OUTPUT):
         os.remove(TEMP_OUTPUT)
-    # Contar programas escritos (para estadística)
-    total_written = sum(len(lst) for lst in written_programmes_by_channel.values())
+
+    total_written = len(final_pairs)
     print(f"Proceso completado: {OUTPUT_FILE} | canales: {len(written_channels)} | programas: {total_written}", flush=True)
+    print(f"Registro canónico: {dict(reg_stats)}", flush=True)
 
 def apply_channel_offset(elem):
     ch_id = canonical_channel_id(elem.get("channel"))
