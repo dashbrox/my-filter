@@ -187,10 +187,18 @@ SPANISH_MINOR_WORDS = {
 
 ENGLISH_MINOR_WORDS = {
     "a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet",
-    "at", "by", "in", "of", "on", "to", "up", "vs", "v",
+    "at", "by", "in", "of", "on", "to", "vs", "v",
     "as", "if", "than", "that", "this", "with", "without",
     "from", "into", "over", "under", "after", "before", "between",
-    "am", "is", "are", "was", "were", "be", "been", "being"
+    # 'en' es palabra española ("en Domingo") y aparece en títulos latinos
+    # de feeds US (Telemundo): se respeta en minúscula; en inglés no existe
+    # como palabra suelta, así que no puede causar falsos positivos.
+    "en",
+    # CORRECCIÓN 20: los VERBOS (am/is/are/was/were/be/been/being) y la
+    # partícula 'up' YA NO son minor words: AP/Chicago los capitalizan
+    # ('Life Is Beautiful', 'Keeping Up with the Kardashians', 'Standing
+    # Up to Russia'). Evidencia de replay: 'Are'/'Being'/'Be'/'Up' se
+    # de-capitalizaban por error al detectar el segmento como inglés.
 }
 
 SPANISH_TITLE_LANGS = {
@@ -220,6 +228,112 @@ KNOWN_ACRONYMS = {
 
 # Versión en minúsculas para consulta rápida (preserva siglas en smart_title_case)
 KNOWN_ACRONYMS_LOWER = {a.lower() for a in KNOWN_ACRONYMS}
+
+# ======================================================================
+# CORRECCIÓN 20: CAPITALIZACIÓN LITERARIA TRANSVERSAL
+# La auditoría de la guia generada (2026-12-28) detectó 8 clases de fallo:
+#   C20-1  TMDB es-419 entrega títulos con conectores cortos en mayúscula
+#          ('La Vida Secreta De Tus Mascotas 2', 'Sicario: El Día Del
+#          Soldado', 'Una Navidad De Locos') y CORRECCIÓN 17 los respetaba
+#          tal cual -> pasan rotos a la guía.
+#   C20-2  Títulos/sub-títulos INGLESES casados con la lista de minor words
+#          ESPAÑOLA (canal latam o feed es): 'King On Screen',
+#          'Glory Of Love', 'Cocaine In The Clothes', 'A Lie To Die For',
+#          'World Of Free Sports (T2026): ...'.
+#   C20-3  Numerales romanos desconocidos recapitalizados por force_all:
+#          'Sterling y Lolo Wood LXXXIV' -> 'Lxxxiv' (mx.mtv); 'CV directo'
+#          -> 'Cv Directo'. Los ya listados (II..XX) sí se conservaban.
+#   C20-4  Sigla+dígito recapitalizada: 'NBC4 News' -> 'Nbc4 News',
+#          'ABC7 Monday Night PostGame' -> 'Abc7 ...', 'GMA3', 'PIX11',
+#          'MS70' (grade numismático).
+#   C20-5  Siglas faltantes en la lista: 'PGA TOUR SEASON IN REVIEW' ->
+#          'Pga Tour ...' (PGA no estaba); 'GP de Azerbaiyán' -> 'Gp ...'.
+#   C20-6  Tokens TODO-MAYÚSCULAS con punto conservados a ciegas por la regla
+#          de apóstrofe/punto: '48 HRS.' salió igual (oficial: '48 Hrs.').
+#   C20-7  Apellidos escoceses/irlandeses: 'JOHN MCENROE' -> 'Mcenroe'
+#          (correcto: 'McEnroe'); force_all además destruiría un 'McEnroe'
+#          ya bien puesto en el fuente.
+#   C20-8  Sub-títulos TMDB con marcas invisibles FSI/PDI (\u2068\u2069) que
+#          bloquean la mayúscula inicial ('\u2068el Retrato\u2069') y nombres
+#          de episodio TODO-minúsculas con 'i' inglesa ('i went to prison
+#          at 15, i did not assault that officer').
+# Además: 'Fox 5 ...' vs 'FOX 5 ...' conviven en el mismo canal (epgus)
+# -> se alinea a la forma de marca dominante.
+# ======================================================================
+
+# Siglas faltantes con evidencia en la guía o de uso seguro (ninguna es
+# palabra común en español ni inglés).
+KNOWN_ACRONYMS |= {
+    "NASA", "PGA", "GP", "F1", "NCAA", "PBS", "TSN", "MI5", "MI6",
+    "NASCAR", "MLS", "AEW", "PBR", "UEFA", "FIFA",
+    "EST", "EDT", "CST", "CDT", "MST", "MDT", "PST", "PDT",
+    "CEO", "CFO", "COO", "NGO", "MVP", "POV", "GDP", "EU",
+}
+KNOWN_ACRONYMS_LOWER = {a.lower() for a in KNOWN_ACRONYMS}
+
+# Tokens TODO-MAYÚSCULAS con forma estilizada oficial (camelCase interno)
+STYLIZED_TOKENS = {
+    "motogp": "MotoGP",
+    "macgyver": "MacGyver",
+    "macgruber": "MacGruber",
+}
+
+# Marca + número: 'Fox 5' -> 'FOX 5' (el fuente mezcla ambas grafías en el
+# mismo canal; la de marca es la mayoritaria en epgus)
+BRAND_NUMBER_TOKENS = {"fox": "FOX"}
+
+# Prefijos de sigla válidos ante dígitos (NBC4, ABC7, ESPN2, GMA3, PIX11, MS70)
+ACRONYM_DIGIT_PREFIXES = KNOWN_ACRONYMS_LOWER | {"gma", "pix", "ms"}
+
+# Mayúsculas que son numerales romanos válidos PERO también palabras reales:
+# jamás se conservan como sigla ('MI VIDA' -> 'Mi Vida', no 'MI Vida')
+ROMAN_WORD_EXCLUDES = {
+    "mi", "di", "id", "li", "vi", "xi", "liv", "civ", "div", "mix",
+}
+
+# Continuación de apellido tras 'De/Del': protege 'De Niro', 'Del Toro',
+# 'De Minaur'... de la corrección de conectores ('de' minúscula).
+SURNAME_CONTINUATIONS = {
+    "niro", "toro", "pablo", "minaur", "ravin", "armas", "cruz", "hoya",
+    "fuente", "jesus", "jesús", "león", "leon", "grasse", "palma", "vito",
+    "jong", "ligt", "gea", "bruyne", "piero", "potro", "zerbi",
+    "laurentiis", "havilland", "delorean",
+}
+
+# Palabras funcionales SOLO para detectar el idioma de un segmento de título
+SPANISH_DETECT_WORDS = {
+    "de", "la", "el", "los", "las", "del", "al", "un", "una", "que", "es",
+    "con", "por", "para", "en", "según", "señor", "señora", "más",
+}
+ENGLISH_DETECT_WORDS = {
+    "the", "of", "and", "to", "in", "on", "at", "for", "with", "from",
+    "is", "was", "are", "be", "been", "by", "that", "this", "as", "but",
+    "not", "did", "went",
+}
+SPANISH_ACCENT_RE = re.compile(r"[áéíóúüñÁÉÍÓÚÜÑ¿¡]")
+
+# Marcas invisibles de bidi/aislamiento (FSI/PDI/LRM/RLM...) que TMDB arrastra
+# en nombres de episodio ('El Tráfico'): rompen la capitalización inicial
+# y ensucian el texto de la guía
+INVISIBLE_MARKS_RE = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+
+# Conectores CORTOS (<=3 letras) que van en minúscula en medio del título en
+# TODA norma seria (RAE, AP, Chicago, BBC). Los 4+ letras ('Over', 'Under',
+# 'From', 'That'...) quedan fuera: AP los capitaliza y son oficiales
+# ('Homes Under the Hammer', 'Keeping Up with the Kardashians').
+# Los artículos el/la/los/las/lo quedan fuera: 'El Chavo', 'El Salvador',
+# 'La Liga', 'La La Land' son nombre propio con artículo.
+# 'up' queda fuera: partícula frásica oficial ('Keeping Up...').
+# 'so'/'yet' fuera: adverbio ('Why So Serious?'). Verbos (is/was/...)
+# fuera: AP los capitaliza ('Life Is Beautiful').
+SHORT_MINOR_SURGICAL_ES = {
+    "de", "del", "al", "en", "con", "sin", "por", "a", "y", "e", "o", "u",
+    "un", "una", "vs",
+}
+SHORT_MINOR_SURGICAL_EN = {
+    "a", "an", "the", "and", "but", "or", "nor", "for", "as", "at", "by",
+    "in", "of", "on", "to", "if", "vs", "en",
+}
 
 CHANNEL_TIME_OFFSETS = {
     "Lifetime.ar": +11,
@@ -553,6 +667,155 @@ def clean_punctuation_spacing(text):
     text = re.sub(r'\s{2,}', ' ', text)
     return text.strip()
 
+# ---------------------------------------------------------------
+# CORRECCIÓN 20: utilidades de capitalización literaria
+# ---------------------------------------------------------------
+
+def strip_invisible_marks(text):
+    """Elimina marcas invisibles bidi/FSI/PDI (U+2068 'El Tráfico' U+2069)."""
+    if not text:
+        return text
+    return INVISIBLE_MARKS_RE.sub("", text)
+
+def is_valid_roman_token(token):
+    """Numeral romano ESTRICTO (solo IVXLCDM, sintaxis válida de 1 a 3999)."""
+    if not token or not re.fullmatch(r"[IVXLCDM]+", token):
+        return False
+    return bool(re.fullmatch(
+        r"M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})", token))
+
+def detect_text_language(text, default="es"):
+    """'es' / 'en' por conteo de palabras funcionales y marcas del español.
+    `default` se usa cuando el texto no evidencia ningún idioma."""
+    if not text:
+        return default
+    if SPANISH_ACCENT_RE.search(text):
+        return "es"
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    if not words:
+        return default
+    span = sum(1 for w in words if w in SPANISH_DETECT_WORDS)
+    eng = sum(1 for w in words if w in ENGLISH_DETECT_WORDS)
+    if span > eng:
+        return "es"
+    if eng > span:
+        return "en"
+    return default
+
+def _recap_word(low):
+    """'postgame' -> 'Postgame' (primera mayúscula, resto igual)."""
+    if not low:
+        return low
+    return low[0].upper() + low[1:] if len(low) > 1 else low.upper()
+
+def _fix_apostrophe_token(token):
+    """CORRECCIÓN 20 (C20-6 apóstrofes): tokens con apóstrofe SIN puntos.
+    - ya bien casados ('Don't', 'O'Connor', 'McDonald's') -> tal cual
+    - 'DON'T' -> 'Don't', 'O'CONNOR' -> 'O'Connor', 'D'ANGELO' -> 'D'Angelo',
+      'MCENROE'->'McEnroe' (vía Mc), 'GEORGE'S' -> 'George's', 'Y'ALL'->'Y'all'
+    """
+    if not token:
+        return token
+    # 1) posesivo final: 'S / 's
+    base, apos_s = token, ""
+    m = re.fullmatch(r"(.+?)(['\u2019][Ss])", token)
+    if m and re.search(r"[^\W\d_]", m.group(1)):
+        base, apos_s = m.group(1), "'s"
+    if "'" not in base and "\u2019" not in base:
+        # sin apóstrofe interno ('GEORGE'S' ya quedó base='GEORGE')
+        if base.isupper() and re.fullmatch(r"[A-ZÁÉÍÓÚÑ]+", base):
+            if re.fullmatch(r"MC[A-ZÁÉÍÓÚÑ]{2,}", base):
+                base = "Mc" + _recap_word(base[2:].lower())
+            else:
+                base = _recap_word(base.lower())
+        return base + apos_s
+    parts = re.split(r"(['\u2019])", base, maxsplit=1)
+    if len(parts) < 3:
+        return base + apos_s
+    pre, sep, rest = parts[0], parts[1], parts[2]
+    if not pre:
+        return base + apos_s
+    if not base.isupper():
+        # ya casado: 'Don't', 'O'Connor', 'L'amour', 'l'amour'
+        return base + apos_s
+    if not rest:
+        return _recap_word(pre.lower()) + sep + apos_s
+    # base TODO-MAYÚSCULAS con apóstrofe interno
+    if pre.lower() in KNOWN_ACRONYMS_LOWER and re.fullmatch(r"[A-ZÁÉÍÓÚÑ]+", rest):
+        return pre.upper() + sep + rest.upper() + apos_s
+    # prefijos propios: O'CONNOR, D'ANGELO, L'AQUILA, M'...
+    if pre in ("O", "D", "L", "M", "N") and re.fullmatch(r"[A-ZÁÉÍÓÚÑ]+", rest):
+        return pre + sep + _recap_word(rest.lower()) + apos_s
+    # MC + apellido: 'MC'ENROE' -> "Mc'Enroe" (raro, pero consistente)
+    if pre == "MC" and re.fullmatch(r"[A-ZÁÉÍÓÚÑ]+", rest):
+        return "Mc" + sep + _recap_word(rest.lower()) + apos_s
+    # McXxx apóstrofe: 'MCENROE'S' -> base 'MCENROE' -> 'McEnroe'
+    if re.fullmatch(r"MC[A-ZÁÉÍÓÚÑ]+", pre):
+        return "Mc" + _recap_word(pre[2:].lower()) + sep + _recap_word(rest.lower()) + apos_s
+    # contracción normal: DON'T -> Don't, WASN'T -> Wasn't
+    return _recap_word(pre.lower()) + sep + rest.lower() + apos_s
+
+def _fix_dotted_token(token):
+    """CORRECCIÓN 20 (C20-6 puntos): tokens con punto.
+    - Iniciales ('S.W.A.T.', 'J.K.', 'L.A.', 'S.O.S') -> tal cual
+    - Siglas con puntos conocidas ('U.S.A.', 'N.C.I.S.', 'D.C.') -> CAPS
+    - Todo-mayúsculas desconocidas ('HRS.', 'PT.') -> 'Hrs.', 'Pt.'
+      (evidencia: '48 HRS.' salía intacto; oficial '48 Hrs.')
+    - Ya bien casados ('Jr.', 'Dr.', 'St.', 'Vs.') -> tal cual
+    """
+    if not token:
+        return token
+    base, apos_s = token, ""
+    m = re.fullmatch(r"(.+?)(['\u2019][Ss])", token)
+    if m and re.search(r"[^\W\d_]", m.group(1)):
+        base, apos_s = m.group(1), "'s"
+    if "." not in base:
+        if "'" in base or "\u2019" in base:
+            return _fix_apostrophe_token(base) + apos_s
+        if base.isupper() and re.fullmatch(r"[A-ZÁÉÍÓÚÑ]+", base):
+            # sigla conocida se conserva: 'NASA'S' -> "NASA's"
+            if base.lower() in KNOWN_ACRONYMS_LOWER:
+                return base.upper() + apos_s
+            # Mc-prefix: 'MCDONALD'/'MCDONALD'S' -> 'McDonald'/'McDonald's'
+            if re.fullmatch(r"MC[A-ZÁÉÍÓÚÑ]{2,}", base):
+                return "Mc" + _recap_word(base[2:].lower()) + apos_s
+            return _recap_word(base.lower()) + apos_s
+        return base + apos_s
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 20 (regresión de replay): una ELIPSIS final ('tiempo...')
+    # se conserva ÍNTEGRA; antes el split dejaba un solo punto ('Tiempo.').
+    # ------------------------------------------------------------------
+    trail = ""
+    m_ell = re.search(r"\.{2,}$", base)
+    if m_ell:
+        trail = m_ell.group(0)
+        base = base[:m_ell.start()]
+    if not base:
+        return trail + apos_s
+    segs = [s for s in base.split(".") if s != ""]
+    if not segs:
+        return trail + apos_s
+    ends_dot = base.endswith(".")
+
+    def _suf(r):
+        return r + ("." if ends_dot else "") + trail + apos_s
+
+    if all(len(s) == 1 for s in segs):
+        # iniciales: S.W.A.T. / J.K. / L.A. / S.O.S -> conservar TODO
+        return base + trail + apos_s
+    joined = "".join(segs).lower()
+    if joined in KNOWN_ACRONYMS_LOWER:
+        return _suf(".".join(s.upper() for s in segs))
+    if base.isupper():
+        # 'HRS.' -> 'Hrs.' ; 'PT.' -> 'Pt.'  (solo TODO-MAYÚSCULAS: los
+        # 'pirata.'/'sr.'/'vs.' del fuente se respetan tal cual, como siempre)
+        return _suf(".".join(_recap_word(s.lower()) for s in segs))
+    # ya casado o minúscula con punto: 'Jr.', 'St.', 'pirata.', 'sr.'
+    return base + trail + apos_s
+
+def _is_word_token(token):
+    return bool(re.match(r"[\w'.]+", token))
+
 def smart_title_case(text, use_spanish=False, force_all=False, clean_spacing=True):
     """
     Capitaliza un título preservando EXACTAMENTE los espacios y la puntuación.
@@ -560,56 +823,297 @@ def smart_title_case(text, use_spanish=False, force_all=False, clean_spacing=Tru
     - Si force_all=False: se respetan las mayúsculas internas y acrónimos; solo se capitalizan
       palabras que no estén ya correctamente capitalizadas (para títulos de TMDB/TVMaze).
     - clean_spacing: si es True, primero se aplica clean_punctuation_spacing.
+    - CORRECCIÓN 20: el idioma de las minor words se decide POR SEGMENTO del
+      título (split por ':'), no solo por el canal: un título inglés en un canal
+      latam ya no se casa con la lista española ('King on Screen', 'Glory of
+      Love'). Conserva numerales romanos válidos (LXXXIV, CCCLIII), siglas con
+      dígitos (NBC4, GMA3), apellidos McXxx, marcas Fox+dígito y estilizados
+      (MotoGP); y recapitaliza 'HRS.'->'Hrs.', 'DON'T'->'Don't',
+      'O'CONNOR'->'O'Connor', 'MCENROE'->'McEnroe'.
     """
     if not text:
         return text
     if clean_spacing:
         text = clean_punctuation_spacing(text)
-    # Tokenizamos palabras (incluyendo apóstrofe y punto) y bloques de no-palabra
+    text = strip_invisible_marks(text)
+    # Idioma por segmento (delimitado por ':'): cada segmento usa su lista
+    default_lang = "es" if use_spanish else "en"
+    segments = re.split(r"(:)", text)
+    # índice del último segmento con contenido (para la regla 'última palabra
+    # del título en mayúscula'; los segmentos que terminan en ':' NO aplican:
+    # 'La Carrera de la Batalla de: A Que...' debe conservar 'de')
+    last_idx = -1
+    for i, seg in enumerate(segments):
+        if seg != ":" and seg:
+            last_idx = i
+    result = []
+    for i, seg in enumerate(segments):
+        if seg == ":":
+            result.append(seg)
+            continue
+        if not seg:
+            continue
+        seg_lang = detect_text_language(seg, default=default_lang)
+        result.append(_smart_title_case_segment(
+            seg, use_spanish=(seg_lang == "es"), force_all=force_all,
+            is_final=(i == last_idx)))
+    return ''.join(result)
+
+def _smart_title_case_segment(text, use_spanish=False, force_all=False, is_final=False):
+    """Cuerpo histórico de smart_title_case para UN segmento ya tipificado."""
     tokens = re.findall(r"[\w'.]+|[^\w'.]+", text)
+    # lookahead: siguiente token de palabra (para 'Fox 5' -> 'FOX 5')
+    next_word_idx = {}
+    last_seen = None
+    for i in range(len(tokens) - 1, -1, -1):
+        if _is_word_token(tokens[i]):
+            next_word_idx[i] = last_seen
+            last_seen = i
     result = []
     capitalize_next = True
     minor_words = SPANISH_MINOR_WORDS if use_spanish else ENGLISH_MINOR_WORDS
+    prev_word_low = None
 
-    for token in tokens:
-        if re.match(r'[\w\'.]+', token):
-            # Palabras con puntos o apóstrofes (acrónimos, contracciones): se dejan intactas
-            if '.' in token or "'" in token:
+    for i, token in enumerate(tokens):
+        if _is_word_token(token):
+            low = token.lower()
+            # (1) apóstrofes y puntos: gestión inteligente (C20-6)
+            if "'" in token or "\u2019" in token or "." in token:
+                result.append(_fix_dotted_token(token))
+                # solo 'V.'/'Vs.' (versus, siempre ante nombre) activa la
+                # mayúscula siguiente; el resto de tokens con punto NO
+                # ('U.S.A. para Africa', 'volver... al Futuro')
+                capitalize_next = bool(re.fullmatch(r"[Vv]s?\.", token))
+                prev_word_low = low
+                continue
+            # (2) McXxx ya bien casado se respeta SIEMPRE (C20-7): 'McEnroe'
+            if re.fullmatch(r"Mc[A-ZÁÉÍÓÚÑ][a-záéíóúüñ]+", token):
                 result.append(token)
                 capitalize_next = False
+                prev_word_low = low
                 continue
-
-            low = token.lower()
-            # Si ya tiene mayúsculas internas (no solo la primera) y no es force_all, se respeta.
-            # Las palabras TODO-MAYÚSCULAS ya NO se respetan aquí: se evalúan como acrónimo abajo
+            # (2b) Mc roto estilo Title ('Mcenroe') -> 'McEnroe'
+            mmc = re.fullmatch(r"Mc([a-záéíóúüñ]{2,})", token)
+            if mmc:
+                result.append("Mc" + _recap_word(mmc.group(1)))
+                capitalize_next = False
+                prev_word_low = low
+                continue
+            # (3) estilizados oficiales en TODO-MAYÚSCULAS: 'MOTOGP' -> 'MotoGP'
+            if token.isupper() and low in STYLIZED_TOKENS:
+                result.append(STYLIZED_TOKENS[low])
+                capitalize_next = False
+                prev_word_low = low
+                continue
+            # (4) ya correctamente capitalizado (modo respeto, sin force_all)
             if not force_all and token != low and token != token.capitalize() and not token.isupper():
                 result.append(token)
                 capitalize_next = False
+                prev_word_low = low
                 continue
-            # Acrónimos conocidos y numerales romanos en mayúsculas se mantienen
-            # (HBO, ET, MIB, U2, Blade II, Rocky V...). len>=1: 'V' y 'X' también
-            if token.isupper() and low in KNOWN_ACRONYMS_LOWER:
-                result.append(low.upper())
-                capitalize_next = False
-                continue
-            # Palabras comunes escritas TODO en mayúsculas se recapitalizan:
-            # "COMO ENTRENAR A TU DRAGON" -> "Como Entrenar a Tu Dragon"
-            # (antes cualquier token isupper() se conservaba y títulos vandalizados
-            #  o gritones pasaban intactos a la guía)
-            if capitalize_next or low not in minor_words:
-                result.append(low[0].upper() + low[1:] if len(low) > 1 else low.upper())
+            # (5) marca + número: 'Fox 5' -> 'FOX 5'
+            if force_all and low in BRAND_NUMBER_TOKENS:
+                j = next_word_idx.get(i)
+                if j is not None and re.fullmatch(r"\d+", tokens[j]):
+                    result.append(BRAND_NUMBER_TOKENS[low])
+                    capitalize_next = False
+                    prev_word_low = low
+                    continue
+            # (6) TODO-MAYÚSCULAS: evaluar qué es antes de recapitalizar
+            if token.isupper():
+                # sigla o numeral romano conocido (HBO, ET, II, IV, V...)
+                if low in KNOWN_ACRONYMS_LOWER:
+                    result.append(low.upper())
+                    capitalize_next = False
+                    prev_word_low = low
+                    continue
+                # numeral romano válido no-palabra: LVIII, LXXXIV, CCCLIII, CV
+                if is_valid_roman_token(token) and low not in ROMAN_WORD_EXCLUDES:
+                    result.append(token)
+                    capitalize_next = False
+                    prev_word_low = low
+                    continue
+                # sigla+dígito: NBC4, ABC7, ESPN2, GMA3, PIX11, MS70 (C20-4)
+                m = re.fullmatch(r"([A-ZÁÉÍÓÚÑ]{2,4})(\d{1,3})", token)
+                if m and m.group(1).lower() in ACRONYM_DIGIT_PREFIXES:
+                    result.append(token)
+                    capitalize_next = False
+                    prev_word_low = low
+                    continue
+                # apellido escocés: MCENROE -> McEnroe, MCFARLAND -> McFarland
+                if re.fullmatch(r"MC[A-ZÁÉÍÓÚÑ]{2,}", token):
+                    result.append("Mc" + _recap_word(token[2:].lower()))
+                    capitalize_next = False
+                    prev_word_low = low
+                    continue
+            # (7) recapitalización estándar. Una palabra repetida ('La La',
+            # 'Chitty Chitty', pero también 'la la' o 'volver, volver') NO se
+            # fuerza: conserva el casing del fuente salvo TODO-MAYÚSCULAS
+            if prev_word_low == low:
+                result.append(_recap_word(low) if token.isupper() else token)
+            elif capitalize_next or low not in minor_words:
+                result.append(_recap_word(low))
             else:
                 result.append(low)
             capitalize_next = False
+            prev_word_low = low
         else:
             # Bloque de puntuación / espacios
             result.append(token)
-            # Solo : ¡ ¿ ! ? activan la siguiente mayúscula
-            if any(c in token for c in ':¡!¿?!'):
+            # ':' '¡' '¿' '!' '?' activan la siguiente mayúscula. CORRECCIÓN 20:
+            # el ESPACIO ya NO desactiva la marca (el fuente trae ': EL' con
+            # espacio y la mayúscula tras ':' se perdía -> 'Sicario: el Día').
+            # '/' y ';' delimitan ítems/sub-títulos independientes
+            # ('Pups Save X / Pups Save Y', 'A; The B') -> también la activan.
+            if any(c in token for c in ':¡!¿?!/;'):
                 capitalize_next = True
+                prev_word_low = None
+            elif token.strip() == "":
+                pass  # espacio: conserva el estado
             else:
                 capitalize_next = False
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 20: la ÚLTIMA palabra del TÍTULO (no de cada segmento)
+    # jamás queda en minúscula ('A LIE TO DIE FOR' -> 'A Lie to Die For',
+    # norma AP/Chicago). Solo si is_final, y respetando palabras repetidas
+    # fuente-estilizadas ('Kenny Oh la la!') y tokens con puntos ('de...').
+    # ------------------------------------------------------------------
+    if is_final:
+        for j in range(len(result) - 1, -1, -1):
+            if isinstance(result[j], str) and re.match(r"[\w'.]+", result[j]):
+                if re.match(r"^[a-záéíóúüñ]+$", result[j]) and result[j] in minor_words:
+                    prev = None
+                    for k in range(j - 1, -1, -1):
+                        if isinstance(result[k], str) and re.match(r"[\w'.]+", result[k]):
+                            prev = result[k]
+                            break
+                    if prev is None or prev.lower() != result[j]:
+                        result[j] = _recap_word(result[j])
+                break
     return ''.join(result)
+
+# ---------------------------------------------------------------
+# CORRECCIÓN 20: pase quirúrgico final de conectores cortos
+# ---------------------------------------------------------------
+
+def fix_literary_casing(text, use_spanish=False):
+    """Corrige SOLO errores literarios objetivos en un título YA formado
+    (incluidos nombres oficiales de TMDB/TVMaze que CORRECCIÓN 17 respeta):
+    conectores cortos en mayúscula en medio del título.
+      'La Vida Secreta De Tus Mascotas 2' -> 'La Vida Secreta de Tus Mascotas 2'
+      'Sicario: El Día Del Soldado'       -> 'Sicario: El Día del Soldado'
+      'A Lie To Die For'                  -> 'A Lie to Die For'
+      'King On Screen'                    -> 'King on Screen'
+    NUNCA toca: primera palabra de segmento, última palabra del título,
+    post ':¡¿!?', previa inicial simple ('E.T.'), posesivo 's
+    ('Pratchett's The'), palabra repetida ('La La Land'), siglas/romanos,
+    tokens con dígitos, apellidos 'De Niro'/'Del Toro' (SURNAME_CONTINUATIONS),
+    conectores de 4+ letras ('Over'/'Under'/'From': oficiales en estilo AP)
+    ni artículos el/la/los/las (fuera del set). Idioma por segmento (split ':').
+    Además alinea 'Fox 5' -> 'FOX 5' (consistencia de marca intra-canal).
+    """
+    if not text:
+        return text
+    text = strip_invisible_marks(text)
+    default_lang = "es" if use_spanish else "en"
+    segments = re.split(r"(:)", text)
+    out = []
+    for seg in segments:
+        if seg == ":":
+            out.append(seg)
+            continue
+        if not seg:
+            continue
+        seg_lang = detect_text_language(seg, default=default_lang)
+        minor_set = SHORT_MINOR_SURGICAL_ES if seg_lang == "es" else SHORT_MINOR_SURGICAL_EN
+        out.append(_fix_literary_segment(seg, minor_set))
+    return ''.join(out)
+
+def _fix_literary_segment(seg, minor_set):
+    """Aplica el set de conectores cortos a UN segmento. Devuelve el segmento
+    intacto si no hay nada objetivamente mal."""
+    word_re = re.compile(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)*")
+    words = [(m.start(), m.end(), m.group(0)) for m in word_re.finditer(seg)]
+    # solo palabras con letras (descarta dígitos sueltos como el '5' de 'FOX 5')
+    alpha = [(s, e, w) for (s, e, w) in words if re.search(r"[^\W\d_]", w)]
+    n = len(alpha)
+    if n < 3:
+        return seg  # con menos de 3 palabras no hay 'medio' que corregir
+    chars = list(seg)
+    changed = False
+    for idx in range(n):
+        s, e, w = alpha[idx]
+        low = w.lower()
+        # marca + número: 'Fox 5' -> 'FOX 5' (aplica también a la primera
+        # palabra: la marca abre el título)
+        if low in BRAND_NUMBER_TOKENS:
+            after = seg[e:e + 8].lstrip()
+            if re.match(r"^\d", after):
+                chars[s:e] = BRAND_NUMBER_TOKENS[low]
+                changed = True
+                continue
+        if idx == 0 or idx == n - 1:
+            continue  # primera y última palabra: siempre mayúscula
+        if not (w[0].isupper() and w[1:].islower()):
+            continue  # solo 'Xxxx'; respeta mayúsculas internas y TODO-CAPS
+        if low not in minor_set:
+            continue
+        # --- protecciones ---
+        # apellido tras conector: 'De Niro', 'Del Toro', 'De Minaur'
+        if idx + 1 < n and alpha[idx + 1][2].lower() in SURNAME_CONTINUATIONS:
+            continue
+        if idx > 0:
+            prev_w = alpha[idx - 1][2]
+            # tras puntuación fuerte o delimitadores de ítems la mayúscula es
+            # deliberada: '¡!¿?' (frases), ',' ';' (listas de ítems/segmentos
+            # 'Above the Below, ... In Waves'), '/' (sub-títulos 'The Birth /
+            # The Revelation'), '-' (título - subtítulo), '.' (abreviatura
+            # 'V. The Ham Sandwich', 'E.T. El') y '…'
+            gap = seg[alpha[idx - 1][1]:s]
+            if re.search(r"[¡!¿?,;./\-…]", gap):
+                continue
+            # posesivo: 'Pratchett's The' o inicialismo doble: 'E.T. El'
+            # (la inicial simple suelta NO protege: 'Control F for Murder')
+            if re.search(r"['\u2019]s$", prev_w, re.IGNORECASE):
+                continue
+            if re.fullmatch(r"[A-Za-zÁÉÍÓÚÑ]", prev_w):
+                prev2 = alpha[idx - 2][2] if idx >= 2 else ""
+                if idx < 2 or re.fullmatch(r"[A-Za-zÁÉÍÓÚÑ]", prev2):
+                    continue
+            # palabra repetida: 'La La Land'
+            if prev_w.lower() == low:
+                continue
+        chars[s:e] = low
+        changed = True
+    return ''.join(chars) if changed else seg
+
+def fix_subtitle_baseline(text):
+    """CORRECCIÓN 20 (C20-8): arreglos mínimos de línea base para sub-títulos
+    provenientes de TMDB/TVMaze (que NO pasan por smart_title_case en canales
+    no-latam): elimina marcas invisibles, asegura mayúscula inicial (salvo
+    '...' inicial u hora '8:30 p. m.') y corrige el 'i' inglés suelto
+    ('i went to prison...' -> 'I went to prison..., I ...')."""
+    if not text:
+        return text
+    text = strip_invisible_marks(text)
+    stripped = text.lstrip()
+    if stripped.startswith(("...", "…")) or re.match(r"^\d", stripped):
+        return text
+    m = re.search(r"[^\W\d_][^\W\d_]*", text)
+    if not m:
+        return text
+    first_word = m.group(0)
+    if first_word[0].islower():
+        # estilizados tipo 'iCarly'/'eDVIP' (mayúscula interna) se respetan
+        if not any(c.isupper() for c in first_word[1:]):
+            text = text[:m.start()] + first_word[0].upper() + text[m.start() + 1:]
+    # 'i' inglés suelto -> 'I' (solo con detección inglesa fuerte; el italiano
+    # 'i Medici' no se toca porque no puntúa como inglés)
+    if detect_text_language(text, default=None) == "en":
+        if sum(1 for w in re.findall(r"[^\W\d_]+", text.lower())
+               if w in ENGLISH_DETECT_WORDS) >= 2:
+            text = re.sub(r"\bi\b", "I", text)
+    return text
 
 def get_channel_country_code(ch_id):
     if not ch_id:
@@ -2114,6 +2618,14 @@ def process_programme(elem, start_time_str, prefer_latam=False,
     final_title = apply_title_case_overrides(final_title)
 
     # ------------------------------------------------------------------
+    # CORRECCIÓN 20 (C20-1): pase quirúrgico literario sobre el título FINAL,
+    # sea de TMDB/TVMaze (respetado por CORRECCIÓN 17) o del fuente. Corrige
+    # SOLO conectores cortos objetivamente mal casados ('... De Tus ...' ->
+    # '... de Tus ...') con todas las protecciones (ver fix_literary_casing).
+    # ------------------------------------------------------------------
+    final_title = fix_literary_casing(final_title, use_spanish=use_spanish)
+
+    # ------------------------------------------------------------------
     # CORRECCIÓN 11: metadatos del registro canónico transversal.
     # base = título mostrado SIN sufijo S/E ni marcador NEW;
     # alias_norms = formas normalizadas bajo las que se conoce la obra
@@ -2340,6 +2852,8 @@ def clone_element(elem):
     return ET.fromstring(ET.tostring(elem, encoding="utf-8"))
 
 def replace_all_title_elements(elem, new_title, prefer_latam=False):
+    # CORRECCIÓN 20: última red de seguridad contra marcas invisibles
+    new_title = strip_invisible_marks(new_title or "")
     for t in elem.findall("title"):
         elem.remove(t)
     new_title_elem = ET.Element("title")
@@ -2354,7 +2868,7 @@ def set_or_replace_subtitle(elem, subtitle_text, prefer_latam=False):
     if REMOVE_SUBTITLE_ENTIRELY or not subtitle_text:
         return
     new_sub = ET.Element("sub-title")
-    new_sub.text = subtitle_text
+    new_sub.text = strip_invisible_marks(subtitle_text or "")
     if prefer_latam:
         new_sub.set("lang", "es")
     title_index = 0
@@ -2370,7 +2884,7 @@ def set_or_replace_desc(elem, desc_text, prefer_latam=False):
     if not desc_text:
         return
     new_desc = ET.Element("desc")
-    new_desc.text = desc_text
+    new_desc.text = strip_invisible_marks(desc_text or "")
     if prefer_latam:
         new_desc.set("lang", "es")
     children = list(elem)
@@ -2397,6 +2911,16 @@ def normalize_subtitle_and_desc(elem, prefer_latam, is_series, preferred_subtitl
     chosen_subtitle = strip_leading_se_from_text(chosen_subtitle).strip()
     if chosen_subtitle and prefer_latam:
         chosen_subtitle = smart_title_case(chosen_subtitle, use_spanish=True, force_all=True, clean_spacing=True)
+    if chosen_subtitle:
+        # ------------------------------------------------------------------
+        # CORRECCIÓN 20 (C20-8 + C20-2): los sub-títulos de TMDB/TVMaze en
+        # canales NO latam no pasaban por smart_title_case y llegaban rotos
+        # ('i went to prison at 15...', 'el Retrato' con marcas FSI invisibles).
+        # Línea base para todos + pase quirúrgico de conectores (idempotente
+        # con la rama latam, que ya casingó con smart_title_case).
+        # ------------------------------------------------------------------
+        chosen_subtitle = fix_subtitle_baseline(chosen_subtitle)
+        chosen_subtitle = fix_literary_casing(chosen_subtitle, use_spanish=prefer_latam)
     set_or_replace_subtitle(elem, chosen_subtitle, prefer_latam)
     if is_series and chosen_subtitle:
         first = first_line(cleaned_desc)
