@@ -134,6 +134,33 @@ API_TIMEOUT = (5, 10)
 MAX_RETRIES = 2
 USER_AGENT = "xmltv-title-normalizer/3.1-Universal"
 
+# ----------------------------------------------------------------------
+# CORRECCIÓN 17 (anti-tormenta HTTP: taxonomía de estados de TMDB).
+# Antes, CUALQUIER estado distinto de 200 se trataba como 'transitorio':
+# no se cacheaba nada y se reintentaba en la próxima corrida, idioma por
+# idioma. Un episodio que TMDB no tiene (telenovelas sin datos por
+# episodio, numeración absoluta del feed, temporadas que el feed conoce
+# pero TMDB aún no) devolvía 404 una y otra vez: hasta 8 peticiones por
+# programa en CADA corrida, para siempre ('un montón de TMDB episode
+# HTTP 404'). Verificado contra la API real: el 404 de TMDB es DEFINITIVO
+# (body: success=false, status_code=34, 'The resource you requested
+# could not be found') e INDEPENDIENTE DEL IDIOMA (un episodio ausente
+# da 404 igual en es-MX, es-419, en-US...), así que reintentar los 8
+# idiomas era puro desperdicio. Tres políticas nuevas:
+#   * NEGATIVE_TTL: los negativos por 404 viven 2 días (no 5) para que
+#     un episodio/temporada que TMDB agregue después se recupere pronto
+#     (frescura de series al aire preservada) sin re-pedir cada corrida.
+#   * SEASON_MAP_REVALIDATE: el mapa de episodios de una temporada se
+#     refresca a lo sumo UNA vez por día cuando la consulta no puede
+#     servirse del mapa cacheado (episodio ausente o sin nombre).
+#   * BREAKER_LIMIT: N fallos transitorios CONSECUTIVOS (5xx/red, tras
+#     los reintentos de urllib3) apagan TMDB el resto de la corrida: sin
+#     esto una caída de la API alarga la corrida horas con timeouts.
+# ----------------------------------------------------------------------
+TMDB_NEGATIVE_TTL_SECONDS = 2 * 24 * 60 * 60
+TMDB_SEASON_MAP_REVALIDATE_SECONDS = 24 * 60 * 60
+TMDB_BREAKER_LIMIT = 10
+
 LATAM_FEED_CODES = {
     "ar", "bo", "br", "cl", "co", "cr", "do", "ec", "sv",
     "gt", "hn", "mx", "ni", "pa", "py", "pe", "uy", "ve"
@@ -246,10 +273,20 @@ def now_ts():
     return int(time.time())
 
 
+def _entry_max_age_seconds(entry):
+    """CORRECCIÓN 17: TTL por entrada. Los marcadores negativos (404 de
+    TMDB) expiran antes que el caché general para no congelar recursos
+    que TMDB puede agregar después (episodios de series al aire)."""
+    try:
+        ttl = int(entry.get("ttl") or 0)
+    except Exception:
+        ttl = 0
+    return ttl if ttl > 0 else CACHE_MAX_AGE_SECONDS
+
+
 def purge_old_cache():
     global api_cache
 
-    cutoff = now_ts() - CACHE_MAX_AGE_SECONDS
     cleaned = {}
 
     for key, value in api_cache.items():
@@ -259,7 +296,7 @@ def purge_old_cache():
             and "data" in value
         ):
             try:
-                if int(value["ts"]) >= cutoff:
+                if int(value["ts"]) >= now_ts() - _entry_max_age_seconds(value):
                     cleaned[key] = value
             except Exception:
                 pass
@@ -285,7 +322,7 @@ def cache_get(key):
 
     try:
         if int(entry["ts"]) < (
-            now_ts() - CACHE_MAX_AGE_SECONDS
+            now_ts() - _entry_max_age_seconds(entry)
         ):
             api_cache.pop(key, None)
             return None
@@ -314,7 +351,7 @@ def cache_get_entry(key):
     if "ts" not in entry or "data" not in entry:
         return None
     try:
-        if int(entry["ts"]) < (now_ts() - CACHE_MAX_AGE_SECONDS):
+        if int(entry["ts"]) < (now_ts() - _entry_max_age_seconds(entry)):
             api_cache.pop(key, None)
             return None
     except Exception:
@@ -323,11 +360,14 @@ def cache_get_entry(key):
     return entry
 
 
-def cache_set(key, data):
-    api_cache[key] = {
+def cache_set(key, data, max_age_seconds=None):
+    entry = {
         "ts": now_ts(),
         "data": data
     }
+    if max_age_seconds:
+        entry["ttl"] = int(max_age_seconds)
+    api_cache[key] = entry
 
 
 if os.path.exists(CACHE_FILE):
@@ -1052,8 +1092,109 @@ def extract_candidate_year(item):
         return date_str[:4]
     return None
 
+# ======================================================================
+# CORRECCIÓN 17: estado global de TMDB (cortacircuitos + estadísticas).
+# ======================================================================
+
+_TMDB_STATE = {
+    "disabled_reason": None,   # None = habilitado; str = motivo del corte
+    "consecutive_errors": 0,   # fallos transitorios consecutivos (5xx/red)
+}
+
+TMDB_STATS = {
+    "requests": 0, "200": 0, "404": 0, "401": 0,
+    "429": 0, "5xx": 0, "error_red": 0,
+}
+
+
+def _tmdb_enabled():
+    return _TMDB_STATE["disabled_reason"] is None
+
+
+def _tmdb_record_success():
+    _TMDB_STATE["consecutive_errors"] = 0
+
+
+def _tmdb_record_failure(reason):
+    """Cuenta un fallo transitorio (5xx/red tras los reintentos de
+    urllib3). Tras BREAKER_LIMIT consecutivos se apaga TMDB el resto de
+    la corrida con UN solo mensaje (antes: miles de timeouts silenciosos
+    de 15s+ que alargaban la corrida horas)."""
+    _TMDB_STATE["consecutive_errors"] += 1
+    if _TMDB_STATE["consecutive_errors"] >= TMDB_BREAKER_LIMIT and _tmdb_enabled():
+        _tmdb_disable(
+            f"{TMDB_BREAKER_LIMIT} fallos consecutivos de TMDB ({reason}); "
+            "se omite TMDB el resto de esta corrida"
+        )
+
+
+def _tmdb_disable(reason):
+    if _TMDB_STATE["disabled_reason"] is None:
+        _TMDB_STATE["disabled_reason"] = reason
+        print(f"TMDB DESHABILITADO: {reason}", flush=True)
+
+
+def print_tmdb_stats():
+    if TMDB_STATS["requests"] or _TMDB_STATE["disabled_reason"]:
+        print(f"TMDB peticiones: {TMDB_STATS['requests']} "
+              f"(200: {TMDB_STATS['200']}, 404 cacheados como negativos: {TMDB_STATS['404']}, "
+              f"429: {TMDB_STATS['429']}, 5xx: {TMDB_STATS['5xx']}, "
+              f"error red: {TMDB_STATS['error_red']}, 401: {TMDB_STATS['401']})", flush=True)
+    if _TMDB_STATE["disabled_reason"]:
+        print(f"TMDB cortacircuitos activo: {_TMDB_STATE['disabled_reason']}", flush=True)
+
+
+def _tmdb_fetch(url, params):
+    """GET a TMDB con la taxonomía de estados (CORRECCIÓN 17).
+
+    Devuelve (estado, json|None) con estado en:
+      'ok'         -> 200 con JSON válido (resetea el cortacircuitos)
+      'absent'     -> 404: el recurso NO EXISTE. Definitivo e
+                      independiente del idioma (verificado contra la API:
+                      status_code=34). Se puede cachear como negativo.
+                      NO es un fallo: la API respondió bien.
+      'fatal'      -> 401: key inválida/revocada; TODO seguirá fallando.
+                      Apaga TMDB el resto de la corrida.
+      'transient'  -> 429/5xx/red: ya urllib3 reintentó (status_forcelist
+                      + backoff). No se cachea; cuenta para el
+                      cortacircuitos.
+    """
+    TMDB_STATS["requests"] += 1
+    try:
+        r = SESSION.get(url, params=params, timeout=API_TIMEOUT)
+    except Exception as e:
+        TMDB_STATS["error_red"] += 1
+        _tmdb_record_failure(f"error de red: {e}")
+        return "transient", None
+    code = r.status_code
+    if code == 200:
+        TMDB_STATS["200"] += 1
+        _tmdb_record_success()
+        try:
+            return "ok", r.json()
+        except Exception:
+            TMDB_STATS["error_red"] += 1
+            _tmdb_record_failure("JSON inválido con HTTP 200")
+            return "transient", None
+    if code == 404:
+        # Respuesta sana y definitiva: no es fallo ni es transitorio.
+        TMDB_STATS["404"] += 1
+        _tmdb_record_success()
+        return "absent", None
+    if code == 401:
+        TMDB_STATS["401"] += 1
+        _tmdb_disable("HTTP 401: API key inválida o revocada")
+        return "fatal", None
+    if code == 429:
+        TMDB_STATS["429"] += 1
+    elif code >= 500:
+        TMDB_STATS["5xx"] += 1
+    _tmdb_record_failure(f"HTTP {code}")
+    return "transient", None
+
+
 def tmdb_search_multi(query, language, year=None):
-    if not TMDB_API_KEY:
+    if not TMDB_API_KEY or not _tmdb_enabled():
         return None
     cache_key = f"tmdb_search:{normalize_text(query)}:{language}:{year or ''}"
     # CORRECCIÓN 15: se respeta el null cacheado (búsqueda ya hecha, sin
@@ -1065,20 +1206,31 @@ def tmdb_search_multi(query, language, year=None):
     params = {"api_key": TMDB_API_KEY, "query": query, "language": language}
     if year:
         params["year"] = year
-    try:
-        r = SESSION.get(url, params=params, timeout=API_TIMEOUT)
-        if r.status_code == 200:
-            data = r.json()
-            cache_set(cache_key, data)
-            return data
-        print(f"TMDB search HTTP {r.status_code}: transitorio, no se cachea", flush=True)
-    except Exception as e:
-        print(f"Error TMDB search: {e}", flush=True)
-    # Sin respuesta válida de la API: NO se cachea (reintento la próxima vez)
+    state, data = _tmdb_fetch(url, params)
+    if state == "ok":
+        cache_set(cache_key, data)
+        return data
+    if state == "absent":
+        # CORRECCIÓN 17: 404 es definitivo para esta consulta (no
+        # transitorio). Se cachea el vacío con TTL corto de negativos.
+        cache_set(cache_key, {"results": []}, TMDB_NEGATIVE_TTL_SECONDS)
+        return {"results": []}
+    # 'fatal' (401; cortacircuitos ya activado) o 'transient' (429/5xx/red):
+    # NO se cachea (reintento la próxima vez)
     return None
 
 def tmdb_get_localized_details(tmdb_id, media_type, prefer_latam=False):
     if not TMDB_API_KEY or not tmdb_id or media_type not in ("movie", "tv"):
+        return None, None
+    # ------------------------------------------------------------------
+    # CORRECCIÓN 17: 404 en /movie/{id} o /tv/{id} significa 'id inválido
+    # o eliminado' (pasa: TMDB borra duplicados). Es DEFINITIVO e
+    # independiente del idioma, así que se marca UNA sola vez para todos
+    # los idiomas con TTL de negativos; antes se reimprimía
+    # 'transitorio' por cada idioma en cada corrida para un id muerto.
+    # ------------------------------------------------------------------
+    absent_key = f"tmdb_details_absent:{media_type}:{tmdb_id}"
+    if cache_get_entry(absent_key) is not None:
         return None, None
     if prefer_latam:
         lang_chain = ["es-MX", "es-419", "es-AR", "es-CO", "es-CL", "es-PE", "es-US", "es"]
@@ -1092,61 +1244,172 @@ def tmdb_get_localized_details(tmdb_id, media_type, prefer_latam=False):
             if entry["data"]:
                 return entry["data"]["title"], entry["data"]["overview"]
             continue
+        if not _tmdb_enabled():
+            break
         url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}"
         params = {"api_key": TMDB_API_KEY, "language": lang}
-        try:
-            r = SESSION.get(url, params=params, timeout=API_TIMEOUT)
-            if r.status_code == 200:
-                data = r.json()
-                title = (data.get("title") or data.get("name") or "").strip()
-                overview = (data.get("overview") or "").strip()
-                if title:
-                    result = {"title": title, "overview": overview}
-                    cache_set(cache_key, result)
-                    return title, overview
-                # 200 sin título: ese idioma no tiene traducción (definitivo)
-                cache_set(cache_key, None)
-                continue
-            print(f"TMDB details HTTP {r.status_code} ({lang}): transitorio", flush=True)
-        except Exception as e:
-            print(f"Error TMDB localized details: {e}", flush=True)
-        # fallo transitorio: no cachear, probar el siguiente idioma
+        state, data = _tmdb_fetch(url, params)
+        if state == "ok":
+            title = (data.get("title") or data.get("name") or "").strip()
+            overview = (data.get("overview") or "").strip()
+            if title:
+                result = {"title": title, "overview": overview}
+                cache_set(cache_key, result)
+                return title, overview
+            # 200 sin título: ese idioma no tiene traducción (definitivo)
+            cache_set(cache_key, None)
+            continue
+        if state == "absent":
+            # Id muerto: definitivo para TODOS los idiomas, no transitorio
+            cache_set(absent_key, True, TMDB_NEGATIVE_TTL_SECONDS)
+            return None, None
+        # 'fatal' (cortacircuitos ya activado) o 'transient': no cachear;
+        # con TMDB apagado se abandona el bucle directamente
     return None, None
 
+def _get_season_episode_map(tmdb_id, season, lang, focus_episode=None):
+    """Mapa de episodios de una temporada en un idioma (CORRECCIÓN 17).
+
+    Sustituye la vieja estrategia 'una petición HTTP por episodio' (que
+    ante datos ausentes generaba hasta 8 peticiones 404 por programa en
+    CADA corrida) por 'una petición por temporada': /tv/{id}/season/{s}
+    devuelve TODOS los episodios con su nombre/sinopsis en el idioma
+    pedido, de modo que una sola respuesta responde a todas las consultas
+    de esa temporada (verificado contra la API: el conjunto de
+    episode_number es idéntico en cualquier idioma; el idioma solo afecta
+    a name/overview).
+
+    focus_episode: si se pide un episodio que el mapa cacheado no puede
+    servir (no está, o está sin nombre) y el mapa tiene más de
+    TMDB_SEASON_MAP_REVALIDATE_SECONDS de antigüedad, se refresca UNA vez
+    antes de responder. Cota: <= 1 petición por (show, temporada, idioma)
+    por día, y frescura <= 24 h para episodios que TMDB agrega tarde
+    (series al aire). Si el mapa es reciente, la ausencia se toma como
+    definitiva (en memoria; no gasta peticiones).
+
+    Devuelve (mapa, estado) con estado en {'ok', 'absent', 'error'}:
+      'ok'     -> mapa dict {episode_number: {name, overview, air_date}}
+      'absent' -> la temporada NO existe en TMDB (404) o existe sin datos
+                  de episodios: definitivo para TODOS los idiomas. Se
+                  guarda el marcador negativo tmdb_season_absent (TTL de
+                  negativos) para no repetir la petición.
+      'error'  -> fallo transitorio (429/5xx/red) o TMDB apagado: no se
+                  cachea nada; se reintenta en la próxima corrida.
+    """
+    absent_key = f"tmdb_season_absent:{tmdb_id}:{season}"
+    if cache_get_entry(absent_key) is not None:
+        return {}, "absent"
+    key = f"tmdb_season_map:{tmdb_id}:{season}:{lang}"
+    entry = cache_get_entry(key)
+    if entry is not None and isinstance(entry["data"], dict):
+        season_map = entry["data"]
+        try:
+            age = now_ts() - int(entry["ts"])
+        except Exception:
+            age = TMDB_SEASON_MAP_REVALIDATE_SECONDS + 1
+        servable = (
+            focus_episode is None
+            or (focus_episode in season_map and season_map[focus_episode].get("name"))
+        )
+        if servable or age <= TMDB_SEASON_MAP_REVALIDATE_SECONDS:
+            return season_map, "ok"
+        # mapa rancio que no sirve la consulta -> refrescar UNA vez
+    if not _tmdb_enabled():
+        return {}, "error"
+    url = f"https://api.themoviedb.org/3/tv/{tmdb_id}/season/{season}"
+    params = {"api_key": TMDB_API_KEY, "language": lang}
+    state, data = _tmdb_fetch(url, params)
+    if state == "absent":
+        # La temporada no existe: 404 definitivo, independiente del idioma
+        cache_set(absent_key, True, TMDB_NEGATIVE_TTL_SECONDS)
+        return {}, "absent"
+    if state != "ok":
+        return {}, "error"
+    season_map = {}
+    for ep in (data.get("episodes") or []):
+        num = ep.get("episode_number")
+        if not isinstance(num, int):
+            continue
+        season_map[num] = {
+            "name": (ep.get("name") or "").strip(),
+            "overview": (ep.get("overview") or "").strip(),
+            "air_date": ep.get("air_date") or "",
+        }
+    cache_set(key, season_map)
+    if not season_map:
+        # Temporada SIN datos de episodios en TMDB (típico en
+        # telenovelas/documentales): negativo definitivo también
+        cache_set(absent_key, True, TMDB_NEGATIVE_TTL_SECONDS)
+        return {}, "absent"
+    return season_map, "ok"
+
+
 def tmdb_get_episode_details(tmdb_id, season, episode, prefer_latam=False):
+    """Nombre/sinopsis de UN episodio vía mapa de temporada (CORRECCIÓN 17).
+
+    Contrato de salida IDÉNTICO al de la versión anterior (None, None o
+    (nombre, sinopsis)); cambia por completo la vía de obtención:
+      1. Vía rápida legada: claves tmdb_episode:{id}:{s}:{e}:{lang} de
+         corridas previas (datos válidos; expiran solas en <= 5 días).
+      2. Mapa de la temporada en el primer idioma de la cadena: decide la
+         EXISTENCIA del episodio (la existencia no depende del idioma;
+         un episodio ausente es ausente en los 8 idiomas).
+      3. Si existe pero el primer idioma no trae nombre, se consulta el
+         mapa de los siguientes idiomas (cacheados; solo fetch la primera
+         vez por idioma).
+    Un episodio inexistente cuesta 0 peticiones si el mapa está en caché
+    y <= 1 por temporada/día si hay que refrescar; antes costaba 8
+    peticiones 404 por programa en cada corrida, para siempre.
+    """
     if not TMDB_API_KEY or not tmdb_id or season is None or episode is None:
         return None, None
     if prefer_latam:
         lang_chain = ["es-MX", "es-419", "es-AR", "es-CO", "es-CL", "es-PE", "es-US", "es"]
     else:
         lang_chain = ["en-US", "en"]
+
+    # --- 1. vía rápida legada -------------------------------------------
     for lang in lang_chain:
-        cache_key = f"tmdb_episode:{tmdb_id}:{season}:{episode}:{lang}"
-        # CORRECCIÓN 15: null cacheado = 'episodio sin nombre en este idioma'
-        entry = cache_get_entry(cache_key)
-        if entry is not None:
-            if entry["data"]:
-                return entry["data"]["name"], entry["data"]["overview"]
-            continue
-        url = f"https://api.themoviedb.org/3/tv/{tmdb_id}/season/{season}/episode/{episode}"
-        params = {"api_key": TMDB_API_KEY, "language": lang}
-        try:
-            r = SESSION.get(url, params=params, timeout=API_TIMEOUT)
-            if r.status_code == 200:
-                data = r.json()
-                name = (data.get("name") or "").strip()
-                overview = (data.get("overview") or "").strip()
-                if name:
-                    result = {"name": name, "overview": overview}
-                    cache_set(cache_key, result)
-                    return name, overview
-                # 200 sin nombre: sin traducción en este idioma (definitivo)
-                cache_set(cache_key, None)
+        legacy = cache_get_entry(f"tmdb_episode:{tmdb_id}:{season}:{episode}:{lang}")
+        if legacy is not None and legacy["data"]:
+            return legacy["data"]["name"], legacy["data"]["overview"]
+
+    # --- 2. existencia, decidida por el mapa del primer idioma ----------
+    first_map, state = _get_season_episode_map(tmdb_id, season, lang_chain[0],
+                                               focus_episode=episode)
+    if state == "absent":
+        # La temporada no existe o no tiene episodios en TMDB:
+        # definitivo para todos los idiomas (antes: 404 x 8 idiomas x
+        # cada corrida)
+        return None, None
+    if state == "error":
+        # Fallo transitorio o TMDB apagado: sin cachear, como antes
+        return None, None
+    if episode not in first_map:
+        # Episodio ausente en un mapa ya revalidado (focus_episode fuerza
+        # refresco si el mapa estaba rancio): definitivo. NO se intenta
+        # 'adivinar' renumeraciones (numeración absoluta del feed p.ej.):
+        # atribuir un nombre de otro episodio sería un falso positivo.
+        return None, None
+
+    # --- 3. existe: buscar nombre idioma por idioma ----------------------
+    for idx, lang in enumerate(lang_chain):
+        if idx == 0:
+            season_map = first_map
+        else:
+            season_map, state = _get_season_episode_map(tmdb_id, season, lang,
+                                                        focus_episode=episode)
+            if state != "ok" or episode not in season_map:
                 continue
-            print(f"TMDB episode HTTP {r.status_code} ({lang}): transitorio", flush=True)
-        except Exception as e:
-            print(f"Error TMDB episode details: {e}", flush=True)
-        # fallo transitorio: no cachear
+        ep_data = season_map.get(episode) or {}
+        name = (ep_data.get("name") or "").strip()
+        overview = (ep_data.get("overview") or "").strip()
+        if name:
+            # Se mantiene viva la clave legada por episodio (compatibilidad
+            # con cachés y herramientas previas; cuesta una entrada)
+            cache_set(f"tmdb_episode:{tmdb_id}:{season}:{episode}:{lang}",
+                      {"name": name, "overview": overview})
+            return name, overview
     return None, None
 
 def _score_tmdb_item(item, title, desc, year, expected_type, source_sequel, ambiguous_title,
@@ -1965,28 +2228,75 @@ def apply_canonical_registry(pairs):
         if len(distinct) == 1:
             adopt[i] = next(iter(distinct))
 
-    # --- 4) majority-casing para los que siguen sin referencia ---
-    rest = defaultdict(Counter)
+    # ------------------------------------------------------------------
+    # --- 4) CORRECCIÓN 21: UNA FORMA GLOBAL POR LITERAL (norm) --------
+    # La misma literal (mismo normalize_text) debe verse IGUAL en TODA la
+    # guía: 'Casados con Hijos' y 'Casados con hijos', 'La Momia' y
+    # 'La momia', 'Sportscenter' y 'SportsCenter' no pueden coexistir.
+    # El paso 4 anterior solo armonizaba los SIN match entre sí, por lo que
+    # obras matcheadas distintas (o match vs no-match) con la misma literal
+    # seguían divergiendo entre canales: exactamente la clase de error (d)
+    # de la sesión (consistencia cross-canal).
+    #
+    # Seguridad anti-falso-match (no cambia NADA respecto a identificar
+    # obras): el grupo ES el norm. Dos formas solo comparten grupo si sus
+    # PALABRAS son idénticas tras normalizar; el ganador únicamente cambia
+    # mayúsculas/acentos/puntuación de esa misma literal. Jamás sustituye
+    # palabras ni fusiona obras: los match_key siguen separando las obras.
+    #
+    # Elección del ganador (determinista):
+    #   1. Formas APROBADAS (canon de obra o adopción) tienen prioridad
+    #      sobre las formas crudas del fuente ("el nombre aprobado reina").
+    #   2. Entre candidatas: mayoría de apariciones.
+    #   3. Empate exacto: orden lexicográfico.
+    # ------------------------------------------------------------------
+    eff_base = {}                      # idx -> base efectiva tras pasos 1-3
+    form_total = defaultdict(Counter)  # norm -> form -> apariciones
+    form_approved = defaultdict(set)   # norm -> formas aprobadas (canon/adopción)
     for i, m in enumerate(metas):
-        if m.get("match_key") or i in adopt or not m.get("base_norm"):
+        if m.get("match_key"):
+            eff = canon.get((m["bucket"], m["match_key"]))
+        elif i in adopt:
+            eff = adopt[i]
+        else:
+            eff = None
+        if not eff:
+            eff = m.get("base") or ""
+        eff_base[i] = eff
+        n = normalize_text(eff)
+        if not n:
             continue
-        rest[(m["bucket"], m["base_norm"])][m["base"]] += 1
-    casing = {
-        k: sorted(c.items(), key=lambda x: (-x[1], x[0]))[0][0]
-        for k, c in rest.items() if len(c) > 1
-    }
+        form_total[n][eff] += 1
+        if m.get("match_key") or i in adopt:
+            form_approved[n].add(eff)
+    form_target = {}
+    for n, ctr in form_total.items():
+        if len(ctr) <= 1:
+            continue
+        approved_here = {f for f in ctr if f in form_approved.get(n, ())}
+        pool = approved_here or set(ctr)
+        form_target[n] = sorted(pool, key=lambda f: (-ctr[f], f))[0]
 
     # --- 5) aplicar reescrituras ---
     stats = Counter()
     for i, (elem, m) in enumerate(pairs):
         if m.get("match_key"):
-            target = canon.get((m["bucket"], m["match_key"]))
+            t123 = canon.get((m["bucket"], m["match_key"]))
         elif i in adopt:
-            target = adopt[i]
+            t123 = adopt[i]
         else:
-            target = casing.get((m["bucket"], m["base_norm"]))
+            t123 = None
+        # CORRECCIÓN 21: la forma global del norm tiene la última palabra
+        # sobre el resultado de los pasos 1-3 (solo cambia la FORMA).
+        target = t123
+        eff = t123 or eff_base.get(i) or m.get("base")
+        winner = form_target.get(normalize_text(eff)) if eff else None
+        if winner and winner != eff:
+            target = winner
         if target and target != m["base"]:
-            if m.get("match_key"):
+            if winner and winner != t123:
+                stats["forma_unificada"] += 1
+            elif m.get("match_key"):
                 stats["unificados_por_obra"] += 1
             elif i in adopt:
                 stats["adopciones_sin_match"] += 1
@@ -2211,6 +2521,12 @@ def download_xml(url, output_path):
 
 def main():
     print("Iniciando script enriquecido v3.1...", flush=True)
+    if not TMDB_API_KEY:
+        # CORRECCIÓN 17: antes el enriquecimiento TMDB se saltaba EN
+        # SILENCIO total si la key no estaba en el entorno; una corrida
+        # sin enriquecer podía confundirse con 'no hubo matches'.
+        print("AVISO: TMDB_API_KEY no configurada (export TMDB_API_KEY=...); "
+              "la guia se genera SIN enriquecimiento TMDB.", flush=True)
     if not os.path.exists(CHANNELS_FILE):
         print("Error: No existe channels.txt", flush=True)
         return
@@ -2405,6 +2721,10 @@ def main():
     total_written = len(final_pairs)
     print(f"Proceso completado: {OUTPUT_FILE} | canales: {len(written_channels)} | programas: {total_written}", flush=True)
     print(f"Registro canónico: {dict(reg_stats)}", flush=True)
+    # CORRECCIÓN 17: resumen de peticiones TMDB de la corrida. Los 404 ya
+    # no son ruido: cada uno queda cacheado como negativo y NO se repite
+    # en las próximas corridas. Si el cortacircuitos saltó, se ve aquí.
+    print_tmdb_stats()
 
 def apply_channel_offset(elem):
     ch_id = canonical_channel_id(elem.get("channel"))
