@@ -273,3 +273,4 @@ E4.uk@HD
 mx#m-tv
 co#tnt
 WarnerChannel.us@South
+sv#warner
