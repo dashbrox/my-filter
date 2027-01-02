@@ -7,7 +7,7 @@ import json
 import time
 import unicodedata
 from difflib import SequenceMatcher
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from collections import defaultdict, Counter
@@ -262,9 +262,10 @@ SHORT_MINOR_SURGICAL_EN = {
     "in", "of", "on", "to", "if", "vs", "en",
 }
 
+# Las claves deben coincidir con canonical_channel_id(), que devuelve minúsculas.
 CHANNEL_TIME_OFFSETS = {
-    "Lifetime.ar": +11,
-    "WarnerChannel.gt": -2,
+    "lifetime.ar": +11,
+    "warnerchannel.gt": -2,
 }
 
 EPG_ES1 = "https://epgshare01.online/epgshare01/epg_ripper_ES1.xml.gz"
@@ -2650,84 +2651,126 @@ def normalize_episode_num_elements(elem):
 # =========================
 
 def parse_datetime_from_xmltv(ts_str):
-    """Intenta convertir un string XMLTV (formato YYYYMMDDHHMMSS) a datetime.
-       Retorna (datetime, None) si éxito, o (None, fallback_string) si falla."""
+    """Interpreta timestamps XMLTV conservando su zona horaria.
+
+    Los timestamps con offset se convierten a UTC (datetime aware).
+    Los que no incluyen offset permanecen naive; no se comparan entre sí
+    con timestamps aware porque no existe una zona horaria verificable.
+    """
     if not ts_str:
         return None, ts_str
-    # Extraer los primeros 14 dígitos
-    m = re.match(r"^(\d{14})", ts_str)
+    value = str(ts_str).strip()
+    m = re.match(r"^(\d{14})(?:\s*([+-]\d{4}))?$", value)
     if not m:
         return None, ts_str
     try:
         dt = datetime.strptime(m.group(1), "%Y%m%d%H%M%S")
+        offset_text = m.group(2)
+        if offset_text:
+            offset_dt = datetime.strptime(offset_text, "%z")
+            dt = dt.replace(tzinfo=offset_dt.tzinfo).astimezone(timezone.utc)
         return dt, None
     except ValueError:
         return None, ts_str
 
+
 def is_duplicate_programme(channel_id, start_str, stop_str, title, written_by_channel):
     """
-    Determina si un programa ya existe para el mismo canal considerando:
-    - Título muy similar (normalize_text exacto o overlap_score >= 0.95)
-    - Solapamiento temporal >= 80% del programa más corto.
-    Si no se puede calcular solapamiento (fechas inválidas), se cae a comparación exacta de start/stop strings.
+    Detecta duplicados de título solo cuando existe una comparación temporal
+    válida: mismo sistema temporal (ambos con offset o ambos sin offset) y
+    solapamiento >= 80% de la duración más corta. Si la base temporal no es
+    comparable, solo admite igualdad exacta de start/stop.
     """
     stored_list = written_by_channel.get(channel_id)
     if not stored_list:
         return False
 
-    # Normalizar título del nuevo programa una sola vez
     new_norm = normalize_text(title)
-
-    # Parsear fechas del nuevo programa
-    new_start_dt, new_start_fallback = parse_datetime_from_xmltv(start_str)
-    new_stop_dt, new_stop_fallback = parse_datetime_from_xmltv(stop_str)
-    new_has_dt = (new_start_dt is not None and new_stop_dt is not None)
+    new_start_dt, _ = parse_datetime_from_xmltv(start_str)
+    new_stop_dt, _ = parse_datetime_from_xmltv(stop_str)
+    new_has_dt = new_start_dt is not None and new_stop_dt is not None
 
     for stored in stored_list:
-        stored_start_dt, stored_stop_dt, stored_raw_title, stored_norm_title, stored_start_str, stored_stop_str = stored
+        (
+            stored_start_dt, stored_stop_dt, stored_raw_title,
+            stored_norm_title, stored_start_str, stored_stop_str
+        ) = stored
 
-        # 1. Comparación de títulos
-        if new_norm == stored_norm_title:
-            # títulos exactamente iguales (normalizados)
-            pass  # continuar a verificación temporal
-        else:
-            # Calcular overlap_score
+        if new_norm != stored_norm_title:
             if overlap_score(title, stored_raw_title) < 0.95:
-                continue  # no es duplicado por título
+                continue
 
-        # 2. Verificación temporal
-        if new_has_dt and stored_start_dt is not None and stored_stop_dt is not None:
-            # Calcular solapamiento real
+        if (new_has_dt and stored_start_dt is not None
+                and stored_stop_dt is not None):
+            new_aware = new_start_dt.tzinfo is not None
+            stored_aware = stored_start_dt.tzinfo is not None
+            stop_aware = new_stop_dt.tzinfo is not None
+            stored_stop_aware = stored_stop_dt.tzinfo is not None
+
+            # No mezclar hora local sin zona con instantes absolutos UTC.
+            if not (new_aware == stored_aware == stop_aware == stored_stop_aware):
+                if start_str == stored_start_str and stop_str == stored_stop_str:
+                    return True
+                continue
+
+            if new_stop_dt <= new_start_dt or stored_stop_dt <= stored_start_dt:
+                continue
+
             overlap_start = max(new_start_dt, stored_start_dt)
             overlap_end = min(new_stop_dt, stored_stop_dt)
-            if overlap_end > overlap_start:
-                overlap_duration = (overlap_end - overlap_start).total_seconds()
-                dur1 = (new_stop_dt - new_start_dt).total_seconds()
-                dur2 = (stored_stop_dt - stored_start_dt).total_seconds()
-                min_duration = min(dur1, dur2)
-                if min_duration > 0:
-                    overlap_ratio = overlap_duration / min_duration
-                    if overlap_ratio >= 0.80:
-                        return True
-                    else:
-                        continue  # no hay suficiente solapamiento
-                else:
-                    # duración cero, considerar duplicado solo si títulos iguales y fechas iguales?
-                    # En este caso, si títulos iguales y fechas iguales, es duplicado.
-                    if new_norm == stored_norm_title and start_str == stored_start_str and stop_str == stored_stop_str:
-                        return True
-                    continue
-            else:
-                # sin solapamiento, no es duplicado
+            if overlap_end <= overlap_start:
                 continue
-        else:
-            # Fallback: comparación exacta de strings de start/stop
-            # comparación exacta con los strings crudos
-            if start_str == stored_start_str and stop_str == stored_stop_str:
+
+            overlap_duration = (overlap_end - overlap_start).total_seconds()
+            dur1 = (new_stop_dt - new_start_dt).total_seconds()
+            dur2 = (stored_stop_dt - stored_start_dt).total_seconds()
+            min_duration = min(dur1, dur2)
+            if min_duration > 0 and overlap_duration / min_duration >= 0.80:
                 return True
             continue
 
+        if start_str == stored_start_str and stop_str == stored_stop_str:
+            return True
+
     return False
+
+
+def reconcile_programme_channel_references(channels, programme_pairs):
+    """Asegura que cada <programme channel> apunte a un <channel id> real.
+
+    Si el ID de un programa difiere solo por el namespace de la misma señal,
+    se remapea únicamente cuando existe UN solo canal de salida candidato.
+    Si no hay candidato o hay ambigüedad, el programa se omite en vez de
+    publicar una referencia huérfana o elegir una región arbitrariamente.
+    """
+    output_ids = {
+        (ch.get("id") or "").strip()
+        for ch in channels
+        if (ch.get("id") or "").strip()
+    }
+    ids_by_signal = defaultdict(set)
+    for ch_id in output_ids:
+        ids_by_signal[channel_signal_key(ch_id)].add(ch_id)
+
+    reconciled = []
+    stats = Counter()
+
+    for elem, meta in programme_pairs:
+        programme_id = (elem.get("channel") or "").strip()
+        if programme_id in output_ids:
+            reconciled.append((elem, meta))
+            continue
+
+        candidates = ids_by_signal.get(channel_signal_key(programme_id), set())
+        if len(candidates) == 1:
+            elem.set("channel", next(iter(candidates)))
+            stats["referencias_canal_reconciliadas"] += 1
+            reconciled.append((elem, meta))
+        else:
+            stats["programas_sin_canal_valido_omitidos"] += 1
+
+    return reconciled, stats
+
 
 # =========================
 # MAIN
@@ -2869,23 +2912,55 @@ def main():
                             replace_all_title_elements(elem, new_title, prefer_latam)
                             normalize_subtitle_and_desc(elem, prefer_latam, is_series, pref_sub, pref_desc)
                             normalize_episode_num_elements(elem)
+
+                            # Aplicar el offset UNA sola vez y deduplicar con
+                            # los mismos tiempos que finalmente se serializan.
                             apply_channel_offset(elem)
+                            adjusted_start = elem.get("start", "")
+                            adjusted_stop = elem.get("stop", "")
+                            start_dt, _ = parse_datetime_from_xmltv(adjusted_start)
+                            stop_dt, _ = parse_datetime_from_xmltv(adjusted_stop)
+
+                            # No publicar timestamps ilegibles ni intervalos
+                            # de duración cero/negativa.
+                            comparable_basis = (
+                                start_dt is not None
+                                and stop_dt is not None
+                                and ((start_dt.tzinfo is None) == (stop_dt.tzinfo is None))
+                            )
+                            if not comparable_basis:
+                                print(
+                                    f"AVISO: programa omitido por timestamp inválido: "
+                                    f"canal={ch_id!r}, título={new_title!r}",
+                                    flush=True
+                                )
+                                root.remove(elem)
+                                continue
+                            if stop_dt <= start_dt:
+                                print(
+                                    f"AVISO: programa omitido por duración no positiva: "
+                                    f"canal={ch_id!r}, título={new_title!r}, "
+                                    f"start={adjusted_start!r}, stop={adjusted_stop!r}",
+                                    flush=True
+                                )
+                                root.remove(elem)
+                                continue
+
                             cloned = clone_element(elem)
                             cloned.set("channel", canonical_ch_id)
 
-                            # deduplicación DENTRO de la misma señal
-                            start_dt, _ = parse_datetime_from_xmltv(start)
-                            stop_dt, _ = parse_datetime_from_xmltv(stop)
-
-                            # Verificar duplicado
-                            if not is_duplicate_programme(sig_key, start, stop, new_title, written_programmes_by_channel):
-                                # No duplicado: almacenar y bufalizar
+                            # Deduplicación con los tiempos ya ajustados.
+                            if not is_duplicate_programme(
+                                sig_key, adjusted_start, adjusted_stop,
+                                new_title, written_programmes_by_channel
+                            ):
                                 new_norm = normalize_text(new_title)
                                 written_programmes_by_channel[sig_key].append(
-                                    (start_dt, stop_dt, new_title, new_norm, start, stop)
+                                    (start_dt, stop_dt, new_title, new_norm,
+                                     adjusted_start, adjusted_stop)
                                 )
                                 buffered_programmes.append((cloned, prog_meta))
-                            # else: duplicado, se omite
+                            # Si es duplicado, se omite.
                         root.remove(elem)
                 del context
                 print(f"Fuente terminada: {url.split('/')[-1]}", flush=True)
@@ -2903,6 +2978,13 @@ def main():
 
     # registro canónico transversal + re-dedup
     final_pairs, reg_stats = apply_canonical_registry(buffered_programmes)
+
+    # Última barrera de integridad: ningún programa puede apuntar a un ID
+    # ausente en la lista de <channel>. No se fusionan regiones ambiguas.
+    final_pairs, ref_stats = reconcile_programme_channel_references(
+        buffered_channels, final_pairs
+    )
+    reg_stats.update(ref_stats)
 
     print("Escribiendo y comprimiendo...", flush=True)
     with open(TEMP_OUTPUT, "wb") as out_f:
